@@ -149,7 +149,7 @@ function buildScene(i){
    box(world,mats.red,1.22,1.152,1.18,.24,.012,.43,.18);
    box(world,mats.white,-1.45,1.08,.18,.62,.12,.78,-.16);
    box(world,mats.red,-1.45,1.15,.18,.62,.025,.78,-.16);
-   // Four articulated-looking tentacle arms grow from behind the avatar's shoulders.
+   // Four busy tentacle arms each visibly hold a different task object.
    const tentacleMat=mats.gold;
    for(let j=0;j<4;j++){
      const side=j%2===0?-1:1, row=Math.floor(j/2);
@@ -164,8 +164,22 @@ function buildScene(i){
      const curve=new THREE.CatmullRomCurve3(points);
      const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.085,8,false),tentacleMat);
      tube.castShadow=true;root.add(tube);
-     const palm=box(root,mats.skin,reachX,reachY,reachZ,.24,.16,.22);
+     box(root,mats.skin,reachX,reachY,reachZ,.24,.16,.22);
      for(let f=0;f<3;f++)box(root,mats.skin,reachX+(f-1)*.10,reachY-.13,reachZ+.03,.055,.18,.07);
+     // Props are attached to the palms so the multitasking reads instantly.
+     if(j===0){
+       box(root,mats.white,reachX,reachY+.23,reachZ+.08,.42,.52,.055);
+       box(root,mats.red,reachX,reachY+.23,reachZ+.115,.32,.40,.012);
+     }else if(j===1){
+       box(root,mats.deep,reachX,reachY+.16,reachZ+.10,.23,.40,.045);
+       box(root,mats.screen,reachX,reachY+.16,reachZ+.13,.18,.31,.012);
+     }else if(j===2){
+       cylinder(root,mats.gold,reachX,reachY+.22,reachZ+.08,.12,.14,.32,10);
+       box(root,mats.white,reachX+.17,reachY+.23,reachZ+.08,.12,.12,.08);
+     }else{
+       box(root,mats.blue,reachX,reachY+.18,reachZ+.08,.42,.30,.12);
+       box(root,mats.white,reachX,reachY+.35,reachZ+.15,.30,.025,.02);
+     }
      props.push({type:'tentacle',o:root,phase:j});
    }
    props.push({type:'notification',o:phone,phase:0});
@@ -174,7 +188,29 @@ function buildScene(i){
    box(world,mats.blue,-2.15,.35,-2.7,1.45,.22,2.25);
    box(world,mats.white,-2.15,.49,-3.35,1.25,.12,.62);
  }else if(i===2){
+   // Exhausted student: slumped posture, hand pressed to temple, dark under-eyes and sweat.
    student=makeStudent(world,-.6,.05,.4,1.1);
+   student.rotation.z=.10;
+   const u=student.userData;
+   if(u.leftArm)u.leftArm.rotation.z=-2.05;
+   if(u.rightArm)u.rightArm.rotation.z=.42;
+   if(u.leftLeg)u.leftLeg.rotation.x=.10;
+   if(u.rightLeg)u.rightLeg.rotation.x=-.08;
+   // Dark eye-bags and drooping eyelids on the front of the square face.
+   box(student,mats.deep,-.145,2.34,.318,.14,.045,.025);
+   box(student,mats.deep,.145,2.34,.318,.14,.045,.025);
+   box(student,mats.deep,0,2.20,.329,.16,.025,.025);
+   // Sweat drops and dizziness orbit the head.
+   const sweat1=ico(world,mats.screen,.12,2.85,.72,.10);
+   const sweat2=ico(world,mats.screen,.35,2.58,.72,.065);
+   props.push({type:'sweat',o:sweat1,phase:0},{type:'sweat',o:sweat2,phase:1});
+   const dizzy=group(world);dizzy.position.set(-.6,3.05,.4);
+   for(let k=0;k<3;k++){
+     const a=k*Math.PI*2/3;
+     const star=ico(dizzy,mats.gold,Math.cos(a)*.48,Math.sin(a)*.16,0,.11);
+     star.scale.set(1,1.5,.5);
+   }
+   props.push({type:'dizzy',o:dizzy});
    box(world,mats.wood,0,.8,-.4,3.6,.18,1.6);box(world,mats.deep,0,1.6,-1,1.55,1.3,.16);
    box(world,mats.screen,0,1.6,-.89,1.28,1.02,.03);
    const battery=box(world,mats.red,.2,2.95,.5,.45,.12,.12);props.push({type:'battery',o:battery});
@@ -223,8 +259,10 @@ function update(dt){
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
   if(p.type==='screen'&&idx!==1)p.o.position.y=2.5-(p.phase%2)*.4+Math.sin(elapsed*2+p.phase)*.12;
   if(p.type==='arm')p.o.rotation.z=Math.sin(elapsed*2+p.phase)*.4;
-  if(p.type==='tentacle'){p.o.rotation.z=Math.sin(elapsed*2.8+p.phase)*.16;p.o.rotation.x=Math.cos(elapsed*2.2+p.phase)*.12;}
+  if(p.type==='tentacle'){p.o.rotation.z=Math.sin(elapsed*3.4+p.phase*1.7)*.22;p.o.rotation.x=Math.cos(elapsed*2.8+p.phase)*.16;}
   if(p.type==='notification'){p.o.rotation.z=.18+Math.sin(elapsed*7)*.06;}
+  if(p.type==='sweat'){p.o.position.y+=(Math.sin(elapsed*5+p.phase)-.5)*.002;p.o.rotation.z=Math.sin(elapsed*4+p.phase)*.18;}
+  if(p.type==='dizzy'){p.o.rotation.y=elapsed*2.2;p.o.position.y=3.05+Math.sin(elapsed*4)*.06;}
   if(p.type==='spark'){p.o.material=mats.gold;p.o.scale.setScalar(.5+Math.abs(Math.sin(elapsed*9+p.phase))*1.8);}
   if(p.type==='pulse')p.o.scale.setScalar(.8+Math.sin(elapsed*7)*.35);
   if(p.type==='lights')p.o.position.z=-5+Math.sin(elapsed*1.4)*.3;
