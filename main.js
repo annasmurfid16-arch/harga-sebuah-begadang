@@ -220,9 +220,12 @@ function buildScene(i){
  }else if(i===3){
    // First-person driver POV: a winding mountain road at night, no visible avatar.
    scene.background=new THREE.Color('#030914');scene.fog=new THREE.Fog('#030914',9,34);
+   // Moving exterior world creates the sensation that the car is advancing.
+   const roadMotion=group(world);
+   props.push({type:'roadMotion',o:roadMotion});
    // Mountain silhouettes frame the road.
    for(let s of [-1,1]){
-     const ridge=group(world);ridge.position.set(s*7,0,-10);
+     const ridge=group(roadMotion);ridge.position.set(s*7,0,-10);
      for(let j=0;j<9;j++){
        const h=2.8+(j%4)*1.15;
        const peak=new THREE.Mesh(new THREE.ConeGeometry(2.4,h,5),mats.deep);
@@ -244,30 +247,38 @@ function buildScene(i){
      if(n<roadPts.length-1){const a=n*2;roadIdx.push(a,a+1,a+2,a+1,a+3,a+2);}
    }
    const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVerts,3));roadGeo.setIndex(roadIdx);roadGeo.computeVertexNormals();
-   const asphalt=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:'#202a36',roughness:1,side:THREE.DoubleSide}));asphalt.receiveShadow=true;world.add(asphalt);
+   const asphalt=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:'#202a36',roughness:1,side:THREE.DoubleSide}));asphalt.receiveShadow=true;roadMotion.add(asphalt);
    // Center dashes and reflective edge lines follow the same bend.
    for(let n=0;n<34;n++){
      const t=n/34,p=roadCurve.getPoint(t),tan=roadCurve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
-     if(n%2===0){const dash=box(world,mats.white,p.x,.045,p.z,.10,.025,.72);dash.rotation.y=Math.atan2(tan.x,tan.z);}
+     if(n%2===0){const dash=box(roadMotion,mats.white,p.x,.045,p.z,.10,.025,.72);dash.rotation.y=Math.atan2(tan.x,tan.z);}
      for(let s of [-1,1]){
-       const edge=box(world,mats.gold,p.x+side.x*s*2.95,.04,p.z+side.z*s*2.95,.055,.025,.42);
+       const edge=box(roadMotion,mats.gold,p.x+side.x*s*2.95,.04,p.z+side.z*s*2.95,.055,.025,.42);
        edge.rotation.y=Math.atan2(tan.x,tan.z);
      }
    }
    // Guardrail on the outside of the bend, with regularly spaced posts.
-   for(let n=0;n<28;n++){
+   for(let n=0;n<19;n++){
      const t=.12+n*.027,p=roadCurve.getPoint(t),tan=roadCurve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
      const x=p.x+side.x*3.75,z=p.z+side.z*3.75;
-     box(world,mats.blue,x,.48,z,.12,.95,.14);
-     const rail=box(world,mats.white,x,.86,z,.16,.13,1.15);rail.rotation.y=Math.atan2(tan.x,tan.z);
+     box(roadMotion,mats.blue,x,.48,z,.12,.95,.14);
+     const rail=box(roadMotion,mats.white,x,.86,z,.16,.13,1.15);rail.rotation.y=Math.atan2(tan.x,tan.z);
    }
    // Sparse dark pines on the mountain shoulder.
    for(let n=0;n<22;n++){
      const t=(n%11)/12+.08,p=roadCurve.getPoint(t),s=n<11?-1:1;
      const tan=roadCurve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
      const x=p.x+side.x*s*(5.0+(n%3)*.8),z=p.z+side.z*s*(5.0+(n%3)*.8);
-     const trunk=cylinder(world,mats.wood,x,.55,z,.12,.16,1.1,6);
-     const crown=new THREE.Mesh(new THREE.ConeGeometry(.72,2.0,6),mats.green);crown.position.set(x,1.9,z);world.add(crown);
+     const trunk=cylinder(roadMotion,mats.wood,x,.55,z,.12,.16,1.1,6);
+     const crown=new THREE.Mesh(new THREE.ConeGeometry(.72,2.0,6),mats.green);crown.position.set(x,1.9,z);roadMotion.add(crown);
+   }
+   // Beyond the broken outer rail, the road drops into a deep mountain ravine.
+   const ravine=new THREE.Mesh(new THREE.PlaneGeometry(34,42),new THREE.MeshStandardMaterial({color:'#02050b',roughness:1,side:THREE.DoubleSide}));
+   ravine.rotation.x=-Math.PI/2;ravine.position.set(10,-2.8,-13);roadMotion.add(ravine);
+   for(let n=0;n<12;n++){
+     const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+(n%3)*.35,0),mats.deep);
+     rock.position.set(7.2+(n%4)*1.5,-1.5-(n%3)*.55,-8-Math.floor(n/4)*4);
+     rock.rotation.set(n*.3,n*.6,n*.2);roadMotion.add(rock);
    }
    // Dashboard fills the bottom foreground; dim instruments glow toward the driver.
    const dash=box(world,mats.deep,0,.52,5.9,5.8,.62,1.15);
@@ -343,9 +354,19 @@ function update(dt){
   if(p.type==='dizzy'){p.o.rotation.y=elapsed*2.2;p.o.position.y=3.05+Math.sin(elapsed*4)*.06;}
   if(p.type==='spark'){p.o.material=mats.gold;p.o.scale.setScalar(.5+Math.abs(Math.sin(elapsed*9+p.phase))*1.8);}
   if(p.type==='pulse')p.o.scale.setScalar(.8+Math.sin(elapsed*7)*.35);
-  if(p.type==='steering'){p.o.rotation.z=Math.sin(local*.55)*.10+(local>5?-.24:0);p.o.rotation.x=Math.sin(elapsed*1.8)*.018;}
+  if(p.type==='steering'){
+    const drift=local>10?Math.min(1,(local-10)/8):0;
+    p.o.rotation.z=Math.sin(local*.75)*.08-.18-drift*.34;
+    p.o.rotation.x=Math.sin(elapsed*1.8)*.025;
+  }
   if(p.type==='dashboard'){p.o.rotation.z=Math.sin(elapsed*2.2)*.012;}
   if(p.type==='roadCamera'){p.o.position.x=Math.sin(elapsed*1.5)*.035;}
+  if(p.type==='roadMotion'){
+    p.o.position.z=Math.min(local,29)*.62;
+    const drift=local>10?Math.min(1,(local-10)/8):0;
+    p.o.position.x=-drift*2.35;
+    p.o.rotation.y=-drift*.045;
+  }
   if(p.type==='blink')p.o.visible=(local>8&&local<10.1);
   if(p.type==='receipt')p.o.scale.y=1+Math.min(1,local/40)*.65;
   if(p.type==='debt')p.o.position.y=1.6-p.phase*.3+Math.sin(elapsed*2+p.phase)*.04;
@@ -357,8 +378,9 @@ function update(dt){
  if(idx===0){camera.position.set(5.6,8.4,10.5);camera.lookAt(0,.65,0);}
  else if(idx===3){
    const sway=Math.sin(elapsed*1.25)*.055;
-   camera.position.set(sway,1.72+Math.sin(elapsed*2.0)*.018,8.0);
-   camera.lookAt(1.0+sway,1.45,-2.5);
+   const drift=local>10?Math.min(1,(local-10)/8):0;
+   camera.position.set(sway+drift*.48,1.72+Math.sin(elapsed*2.0)*.018,8.0);
+   camera.lookAt(1.0+sway+drift*2.25,1.45,-2.5);
  }else{
    camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
    camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.position.z=13.5;
