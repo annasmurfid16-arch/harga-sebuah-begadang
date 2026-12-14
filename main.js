@@ -305,6 +305,31 @@ function buildScene(i){
      box(hand,mats.skin,0,-.17,.035,.22,.13,.20);
    }
    props.push({type:'steering',o:wheel},{type:'dashboard',o:instrument});
+   // Dua lampu depan terlihat menyala, dengan sorot cahaya panjang ke jalan.
+   const headlampMat=new THREE.MeshStandardMaterial({color:'#fff0c2',emissive:'#ffd879',emissiveIntensity:3.2,roughness:.25});
+   const headlampGlass=new THREE.MeshBasicMaterial({color:'#fff0c2'});
+   const headlampGlows=[];
+   for(let s of [-1,1]){
+     const housing=box(world,mats.deep,s*1.38,.48,4.25,.72,.20,.42);
+     const lens=ball(world,headlampGlass,s*1.38,.52,4.02,.25,.075,.045,16);
+     const glow=new THREE.PointLight('#ffdf9a',3.5,12);glow.position.set(s*1.38,.56,3.9);world.add(glow);
+     headlampGlows.push(glow);
+     // Translucent volumetric-style beam widens toward the road ahead.
+     const beam=new THREE.Mesh(new THREE.ConeGeometry(3.25,16,24,1,true),new THREE.MeshBasicMaterial({color:'#ffe8b8',transparent:true,opacity:.085,side:THREE.DoubleSide,depthWrite:false}));
+     beam.position.set(s*1.05,.28,-3.8);beam.rotation.x=-Math.PI/2;world.add(beam);
+     const beamCore=new THREE.Mesh(new THREE.ConeGeometry(1.65,13,20,1,true),new THREE.MeshBasicMaterial({color:'#fff0ca',transparent:true,opacity:.055,side:THREE.DoubleSide,depthWrite:false}));
+     beamCore.position.set(s*1.05,.30,-2.4);beamCore.rotation.x=-Math.PI/2;world.add(beamCore);
+   }
+   props.push({type:'headlights',o:group(world),lights:headlampGlows});
+   // Angin malam: garis-garis tipis melesat melewati sisi windshield saat mobil melaju.
+   const windMat=new THREE.MeshBasicMaterial({color:'#a8c9dc',transparent:true,opacity:.42});
+   const wind=group(world);
+   for(let n=0;n<38;n++){
+     const streak=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.55+(n%4)*.22),windMat);
+     streak.position.set((Math.random()-.5)*13,.65+Math.random()*4,-18+Math.random()*23);
+     streak.rotation.y=(Math.random()-.5)*.28;wind.add(streak);
+   }
+   props.push({type:'wind',o:wind});
    // Headlight cones cast warm pools onto the road ahead.
    for(let s of [-1,1]){
      const spot=new THREE.SpotLight('#ffe2a8',34,25,Math.PI/7,.55,1.4);
@@ -360,6 +385,17 @@ function update(dt){
     const recovery=local>20?Math.min(1,(local-20)/3):0;
     p.o.rotation.z=Math.sin(local*1.8)*.055-.10-drift*.78+recovery*.18;
     p.o.rotation.x=Math.sin(elapsed*5.2)*.055;
+  }
+  if(p.type==='headlights'){
+    const pulse=1+Math.sin(elapsed*9)*.035;
+    p.lights.forEach(l=>{l.intensity=3.5*pulse;});
+  }
+  if(p.type==='wind'){
+    p.o.children.forEach((streak,n)=>{
+      streak.position.z+=dt*(13+(n%5)*1.8);
+      streak.position.x+=Math.sin(elapsed*2+n)*dt*.22;
+      if(streak.position.z>6){streak.position.z=-19-(n%7)*1.2;streak.position.x=(Math.random()-.5)*13;streak.position.y=.65+Math.random()*4;}
+    });
   }
   if(p.type==='dashboard'){p.o.rotation.z=Math.sin(elapsed*3.2)*.025;}
   if(p.type==='roadCamera'){p.o.position.x=Math.sin(elapsed*4.5)*.10;}
