@@ -166,7 +166,10 @@ function update(dt){
    if(u.leftArm){u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;}
  }
  props.forEach(p=>{
-  if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;\n  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;\n  if(p.type==='runner'){p.o.position.y=.34+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}\n  if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
+  if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;
+  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;
+  if(p.type==='runner'){p.o.position.y=.34+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}
+  if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
   if(p.type==='screen')p.o.position.y=2.5-(p.phase%2)*.4+Math.sin(elapsed*2+p.phase)*.12;
   if(p.type==='arm')p.o.rotation.z=Math.sin(elapsed*2+p.phase)*.4;
@@ -182,7 +185,8 @@ function update(dt){
  let flash=document.querySelector('#flash');let black=(idx===3&&((local>8&&local<10)||(local>17&&local<18.2)));flash.style.opacity=black?1:0;flash.style.background='#02050b';
  const targetX=idx===0?Math.sin(elapsed*.3)*.35:idx===3?Math.sin(elapsed*.8)*.12:0;
  camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
- if(idx===0){camera.position.set(5.6,8.4,10.5);camera.lookAt(0,.65,0);}\n else {camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.lookAt(0,1.45,0);}
+ if(idx===0){camera.position.set(5.6,8.4,10.5);camera.lookAt(0,.65,0);}
+ else {camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.lookAt(0,1.45,0);}
  document.querySelector('#time').textContent=fmt(elapsed);
  document.querySelector('#progress').style.width=(elapsed/duration*100)+'%';
 }
