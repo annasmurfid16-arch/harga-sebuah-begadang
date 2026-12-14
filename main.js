@@ -4,6 +4,8 @@ const canvas = document.querySelector('#scene');
 const player = document.querySelector('#player');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -14,29 +16,64 @@ const camera = new THREE.PerspectiveCamera(36,9/16,.1,100);
 camera.position.set(0,3.1,13.5);
 camera.lookAt(0,1.5,0);
 scene.add(new THREE.HemisphereLight('#b8d5ff','#172033',2.0));
-const key = new THREE.DirectionalLight('#ffe1bb',3.1); key.position.set(-4,8,7); scene.add(key);
+const key = new THREE.DirectionalLight('#ffe1bb',3.1); key.position.set(-4,8,7); key.castShadow = true; key.shadow.mapSize.set(1024,1024); scene.add(key);
 const rim = new THREE.DirectionalLight('#527ab5',2.2); rim.position.set(5,4,-5); scene.add(rim);
 const world = new THREE.Group(); scene.add(world);
 const mats = {};
 function mat(name,color,rough=.85,metal=0){return mats[name]=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
-mat('navy','#14253d'); mat('deep','#0a1424'); mat('blue','#456c96'); mat('skin','#d49a72'); mat('shirt','#d46f45'); mat('pants','#263c58'); mat('gold','#efad51',.55); mat('red','#ed4c52',.45); mat('white','#e6e7df'); mat('screen','#74b9c7',.35,.2); mat('wood','#76543e'); mat('green','#64846a');
+mat('navy','#14253d'); mat('deep','#0a1424'); mat('blue','#456c96'); mat('skin','#d49a72'); mat('shirt','#d46f45'); mat('pants','#263c58'); mat('gold','#efad51',.55); mat('red','#ed4c52',.45); mat('white','#e6e7df'); mat('screen','#74b9c7',.35,.2); mat('wood','#76543e'); mat('green','#64846a'); mat('hair','#172033'); mat('shoe','#101827'); mat('hoodie','#c46a48'); mat('eye','#171b25'); mat('glow','#ffd27c',.35);
 const geo = new THREE.BoxGeometry(1,1,1);
-function box(parent,m,x,y,z,sx,sy,sz,rot=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=rot;parent.add(o);return o;}
+function box(parent,m,x,y,z,sx,sy,sz,rot=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function ico(parent,m,x,y,z,r=1,d=0){const o=new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),m);o.position.set(x,y,z);parent.add(o);return o;}
 function cylinder(parent,m,x,y,z,r1,r2,h,seg=8,rot=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);o.rotation.z=rot;parent.add(o);return o;}
 function line(parent,m,a,b,r=.035){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),6),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o;}
 function group(parent=world){const g=new THREE.Group();parent.add(g);return g;}
+function ball(parent,m,x,y,z,sx,sy,sz,detail=12){const o=new THREE.Mesh(new THREE.SphereGeometry(1,detail,Math.max(8,Math.floor(detail*.7))),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+function capsule(parent,m,a,b,r,radial=8){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,d.length()-2*r),4,radial),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function clear(){while(world.children.length)world.remove(world.children[0]);}
-function ground(color='#1a2a3e'){const m=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color,roughness:1}));m.rotation.x=-Math.PI/2;m.position.y=-.04;world.add(m);}
-function makeStudent(parent,x=0,y=0,z=0,scale=1){const g=group(parent);g.position.set(x,y,z);g.scale.setScalar(scale);
-  box(g,mats.pants,-.19,.68,0,.25,.85,.3);box(g,mats.pants,.19,.68,0,.25,.85,.3);
-  box(g,mats.shirt,0,1.43,0,.78,.85,.42);
-  cylinder(g,mats.skin,0,2.08,0,.13,.13,.28,7);
-  const head=ico(g,mats.skin,0,2.39,0,.36,0);head.scale.set(.83,1,.82);
-  ico(g,mats.deep,0,2.5,.26,.34,1).scale.set(.86,.6,.22);
-  box(g,mats.deep,-.13,2.4,.3,.07,.045,.035);box(g,mats.deep,.13,2.4,.3,.07,.045,.035);
-  line(g,mats.skin,[-.39,1.75,0],[-.63,1.2,.08],.1);line(g,mats.skin,[.39,1.75,0],[.65,1.2,.08],.1);
-  box(g,mats.deep,-.2,.17,.02,.42,.18,.55);box(g,mats.deep,.2,.17,.02,.42,.18,.55);
+function ground(color='#1a2a3e'){const m=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color,roughness:1}));m.rotation.x=-Math.PI/2;m.position.y=-.04;m.receiveShadow=true;world.add(m);}
+function makeStudent(parent,x=0,y=0,z=0,scale=1){
+  const g=group(parent);g.position.set(x,y,z);g.scale.setScalar(scale);
+  // Stylized low-poly student with rounded, articulated anatomy.
+  const skin=mats.skin, shirt=mats.hoodie, pants=mats.pants, hair=mats.hair;
+  // Legs, knees and chunky sneakers.
+  capsule(g,pants,[-.2,.82,0],[-.22,.28,0],.145,7);
+  capsule(g,pants,[.2,.82,0],[.22,.28,0],.145,7);
+  ball(g,pants,-.22,.53,.015,.15,.16,.15,8);
+  ball(g,pants,.22,.53,.015,.15,.16,.15,8);
+  ball(g,mats.shoe,-.23,.13,.09,.23,.13,.34,8);
+  ball(g,mats.shoe,.23,.13,.09,.23,.13,.34,8);
+  // Torso, hoodie hood and collar.
+  const torso=ball(g,shirt,0,1.38,0,.43,.56,.27,9);
+  torso.rotation.z=-.04;
+  ball(g,hair,0,1.78,-.12,.27,.25,.22,8);
+  cylinder(g,skin,0,1.91,0,.115,.12,.2,8);
+  // Neck and expressive head.
+  ball(g,skin,0,2.2,.015,.31,.39,.29,12);
+  // Hair cap and fringe silhouette.
+  ball(g,hair,0,2.48,-.015,.33,.2,.31,9);
+  ball(g,hair,-.23,2.38,.12,.13,.2,.16,7);
+  ball(g,hair,.19,2.39,.13,.14,.18,.16,7);
+  ball(g,hair,-.08,2.31,.275,.12,.075,.055,7);
+  // Ears, eyes, nose and subtle mouth.
+  ball(g,skin,-.31,2.19,0,.065,.1,.075,8);
+  ball(g,skin,.31,2.19,0,.065,.1,.075,8);
+  ball(g,mats.eye,-.115,2.22,.285,.035,.045,.025,8);
+  ball(g,mats.eye,.115,2.22,.285,.035,.045,.025,8);
+  ball(g,skin,0,2.14,.32,.045,.065,.045,8);
+  box(g,mats.red,0,2.04,.292,.09,.018,.025);
+  // Arms with shoulder, elbow and hand joints.
+  ball(g,shirt,-.39,1.65,0,.18,.2,.18,8);
+  ball(g,shirt,.39,1.65,0,.18,.2,.18,8);
+  capsule(g,shirt,[-.42,1.65,0],[-.62,1.27,.06],.105,8);
+  capsule(g,shirt,[.42,1.65,0],[.62,1.27,.06],.105,8);
+  ball(g,skin,-.62,1.23,.07,.105,.12,.105,8);
+  ball(g,skin,.62,1.23,.07,.105,.12,.105,8);
+  // Backpack straps make the student read clearly in silhouette.
+  capsule(g,mats.deep,[-.29,1.77,-.23],[-.22,1.1,-.25],.045,6);
+  capsule(g,mats.deep,[.29,1.77,-.23],[.22,1.1,-.25],.045,6);
+  const backpack=ball(g,mats.blue,0,1.35,-.29,.34,.43,.16,8);
+  backpack.rotation.z=-.04;
   return g;
 }
 let student,props=[],sceneIndex=0,playing=false,elapsed=0,last=performance.now(),audioCtx=null,muted=true;
