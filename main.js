@@ -355,17 +355,20 @@ function update(dt){
   if(p.type==='spark'){p.o.material=mats.gold;p.o.scale.setScalar(.5+Math.abs(Math.sin(elapsed*9+p.phase))*1.8);}
   if(p.type==='pulse')p.o.scale.setScalar(.8+Math.sin(elapsed*7)*.35);
   if(p.type==='steering'){
-    const drift=local>10?Math.min(1,(local-10)/8):0;
-    p.o.rotation.z=Math.sin(local*.75)*.08-.18-drift*.34;
-    p.o.rotation.x=Math.sin(elapsed*1.8)*.025;
+    // Strong steering correction, then a sudden uncontrolled pull toward the ravine.
+    const drift=local>10?Math.min(1,(local-10)/5):0;
+    const recovery=local>20?Math.min(1,(local-20)/3):0;
+    p.o.rotation.z=Math.sin(local*1.8)*.055-.10-drift*.78+recovery*.18;
+    p.o.rotation.x=Math.sin(elapsed*5.2)*.055;
   }
-  if(p.type==='dashboard'){p.o.rotation.z=Math.sin(elapsed*2.2)*.012;}
-  if(p.type==='roadCamera'){p.o.position.x=Math.sin(elapsed*1.5)*.035;}
+  if(p.type==='dashboard'){p.o.rotation.z=Math.sin(elapsed*3.2)*.025;}
+  if(p.type==='roadCamera'){p.o.position.x=Math.sin(elapsed*4.5)*.10;}
   if(p.type==='roadMotion'){
-    p.o.position.z=Math.min(local,29)*.62;
-    const drift=local>10?Math.min(1,(local-10)/8):0;
-    p.o.position.x=-drift*2.35;
-    p.o.rotation.y=-drift*.045;
+    // Road markings and roadside objects visibly stream toward and past the windshield.
+    p.o.position.z=local*.88;
+    const drift=local>10?Math.min(1,(local-10)/5):0;
+    p.o.position.x=-drift*5.2;
+    p.o.rotation.y=-drift*.16;
   }
   if(p.type==='blink')p.o.visible=(local>8&&local<10.1);
   if(p.type==='receipt')p.o.scale.y=1+Math.min(1,local/40)*.65;
@@ -377,10 +380,13 @@ function update(dt){
  const targetX=idx===0?Math.sin(elapsed*.3)*.35:0;
  if(idx===0){camera.position.set(5.6,8.4,10.5);camera.lookAt(0,.65,0);}
  else if(idx===3){
-   const sway=Math.sin(elapsed*1.25)*.055;
-   const drift=local>10?Math.min(1,(local-10)/8):0;
-   camera.position.set(sway+drift*.48,1.72+Math.sin(elapsed*2.0)*.018,8.0);
-   camera.lookAt(1.0+sway+drift*2.25,1.45,-2.5);
+   const sway=Math.sin(elapsed*2.8)*.10;
+   const drift=local>10?Math.min(1,(local-10)/5):0;
+   const jolt=local>8&&local<11?Math.sin(local*18)*.055:0;
+   camera.position.set(sway+drift*1.45+jolt,1.72+Math.sin(elapsed*5.0)*.035,8.0);
+   camera.lookAt(1.0+sway+drift*5.1,1.45,-2.5);
+   // Roll the whole driver's view as the car fishtails toward the cliff edge.
+   camera.rotateZ(-drift*.24+Math.sin(elapsed*4.5)*.018);
  }else{
    camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
    camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.position.z=13.5;
