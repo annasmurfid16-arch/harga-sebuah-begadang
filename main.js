@@ -33,47 +33,45 @@ function capsule(parent,m,a,b,r,radial=8){const A=new THREE.Vector3(...a),B=new 
 function clear(){while(world.children.length)world.remove(world.children[0]);}
 function ground(color='#1a2a3e'){const m=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color,roughness:1}));m.rotation.x=-Math.PI/2;m.position.y=-.04;m.receiveShadow=true;world.add(m);}
 function makeStudent(parent,x=0,y=0,z=0,scale=1){
+  // Roblox-inspired block avatar: square head, rectangular torso and hinged block limbs.
   const g=group(parent);g.position.set(x,y,z);g.scale.setScalar(scale);
-  // Stylized low-poly student with rounded, articulated anatomy.
-  const skin=mats.skin, shirt=mats.hoodie, pants=mats.pants, hair=mats.hair;
-  // Legs, knees and chunky sneakers.
-  capsule(g,pants,[-.2,.82,0],[-.22,.28,0],.145,7);
-  capsule(g,pants,[.2,.82,0],[.22,.28,0],.145,7);
-  ball(g,pants,-.22,.53,.015,.15,.16,.15,8);
-  ball(g,pants,.22,.53,.015,.15,.16,.15,8);
-  ball(g,mats.shoe,-.23,.13,.09,.23,.13,.34,8);
-  ball(g,mats.shoe,.23,.13,.09,.23,.13,.34,8);
-  // Torso, hoodie hood and collar.
-  const torso=ball(g,shirt,0,1.38,0,.43,.56,.27,9);
-  torso.rotation.z=-.04;
-  ball(g,hair,0,1.78,-.12,.27,.25,.22,8);
-  cylinder(g,skin,0,1.91,0,.115,.12,.2,8);
-  // Neck and expressive head.
-  ball(g,skin,0,2.2,.015,.31,.39,.29,12);
-  // Hair cap and fringe silhouette.
-  ball(g,hair,0,2.48,-.015,.33,.2,.31,9);
-  ball(g,hair,-.23,2.38,.12,.13,.2,.16,7);
-  ball(g,hair,.19,2.39,.13,.14,.18,.16,7);
-  ball(g,hair,-.08,2.31,.275,.12,.075,.055,7);
-  // Ears, eyes, nose and subtle mouth.
-  ball(g,skin,-.31,2.19,0,.065,.1,.075,8);
-  ball(g,skin,.31,2.19,0,.065,.1,.075,8);
-  ball(g,mats.eye,-.115,2.22,.285,.035,.045,.025,8);
-  ball(g,mats.eye,.115,2.22,.285,.035,.045,.025,8);
-  ball(g,skin,0,2.14,.32,.045,.065,.045,8);
-  box(g,mats.red,0,2.04,.292,.09,.018,.025);
-  // Arms with shoulder, elbow and hand joints.
-  ball(g,shirt,-.39,1.65,0,.18,.2,.18,8);
-  ball(g,shirt,.39,1.65,0,.18,.2,.18,8);
-  capsule(g,shirt,[-.42,1.65,0],[-.62,1.27,.06],.105,8);
-  capsule(g,shirt,[.42,1.65,0],[.62,1.27,.06],.105,8);
-  ball(g,skin,-.62,1.23,.07,.105,.12,.105,8);
-  ball(g,skin,.62,1.23,.07,.105,.12,.105,8);
-  // Backpack straps make the student read clearly in silhouette.
-  capsule(g,mats.deep,[-.29,1.77,-.23],[-.22,1.1,-.25],.045,6);
-  capsule(g,mats.deep,[.29,1.77,-.23],[.22,1.1,-.25],.045,6);
-  const backpack=ball(g,mats.blue,0,1.35,-.29,.34,.43,.16,8);
-  backpack.rotation.z=-.04;
+  const limbMat=mats.hoodie, skin=mats.skin;
+  // Backpack first so it sits behind the torso.
+  box(g,mats.blue,0,1.30,-.34,.52,.62,.24);
+  box(g,mats.deep,-.22,1.32,-.49,.09,.58,.08);
+  box(g,mats.deep,.22,1.32,-.49,.09,.58,.08);
+  // Legs pivot from hips; blocky shoes give the classic avatar silhouette.
+  const leftLeg=group(g);leftLeg.position.set(-.19,.86,0);
+  box(leftLeg,mats.pants,0,-.31,0,.27,.62,.29);
+  box(leftLeg,mats.shoe,0,-.68,.09,.34,.20,.46);
+  const rightLeg=group(g);rightLeg.position.set(.19,.86,0);
+  box(rightLeg,mats.pants,0,-.31,0,.27,.62,.29);
+  box(rightLeg,mats.shoe,0,-.68,.09,.34,.20,.46);
+  // Torso, hoodie pocket, drawstrings and neck.
+  box(g,limbMat,0,1.36,0,.78,.78,.40);
+  box(g,mats.red,0,1.16,.211,.40,.20,.025);
+  box(g,mats.white,-.09,1.57,.215,.025,.20,.025);
+  box(g,mats.white,.09,1.57,.215,.025,.20,.025);
+  box(g,skin,0,1.83,0,.22,.20,.22);
+  // Arms are separate pivot groups for visible running swings.
+  const leftArm=group(g);leftArm.position.set(-.49,1.66,0);
+  box(leftArm,limbMat,0,-.28,0,.25,.62,.28);
+  box(leftArm,skin,0,-.64,.015,.25,.16,.27);
+  const rightArm=group(g);rightArm.position.set(.49,1.66,0);
+  box(rightArm,limbMat,0,-.28,0,.25,.62,.28);
+  box(rightArm,skin,0,-.64,.015,.25,.16,.27);
+  // Square, slightly softened-looking head with hair and a readable face.
+  box(g,skin,0,2.22,.015,.66,.66,.58);
+  box(g,mats.hair,0,2.57,-.005,.69,.18,.61);
+  box(g,mats.hair,-.25,2.48,.18,.18,.18,.24);
+  box(g,mats.hair,.22,2.48,.18,.20,.18,.24);
+  box(g,mats.eye,-.14,2.25,.312,.075,.085,.035);
+  box(g,mats.eye,.14,2.25,.312,.075,.085,.035);
+  box(g,mats.skin,0,2.13,.32,.10,.07,.045);
+  box(g,mats.deep,0,2.02,.312,.18,.025,.025);
+  // Hoodie hood visible behind the head.
+  box(g,mats.deep,0,1.92,-.22,.48,.34,.12);
+  g.userData={leftArm,rightArm,leftLeg,rightLeg};
   return g;
 }
 let student,props=[],sceneIndex=0,playing=false,elapsed=0,last=performance.now(),audioCtx=null,muted=true;
@@ -159,7 +157,14 @@ function sceneAt(t){return scenes.findIndex(s=>t>=s.start&&t<s.end)|| (t>=130?4:
 function update(dt){
  const idx=sceneAt(elapsed);if(idx!==sceneIndex){sceneIndex=idx;buildScene(idx);setCopy(idx);}
  const local=elapsed-scenes[idx].start;
- if(student){student.position.y=.05+Math.sin(elapsed*3.2)*.045;student.rotation.y=Math.sin(elapsed*.55)*.12;}
+ if(student){
+   student.position.y=(idx===0?.34:.05)+Math.sin(elapsed*3.2)*.035;
+   student.rotation.y=Math.sin(elapsed*.55)*.10;
+   const gait=idx===0?Math.sin(elapsed*10):Math.sin(elapsed*2.2);
+   const swing=idx===0?.72:.12;
+   const u=student.userData;
+   if(u.leftArm){u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;}
+ }
  props.forEach(p=>{
   if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;\n  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;\n  if(p.type==='runner'){p.o.position.y=.34+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}\n  if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
