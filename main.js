@@ -90,15 +90,32 @@ function buildScene(i){
  clear();props=[];ground(i===3?'#172538':'#18283b');
  const horizon=box(world,mats.deep,0,3,-9,24,7,.5);horizon.material=mats.navy;
  if(i===0){
-   // Oversized clock as an impossible treadmill.
-   const dial=cylinder(world,mats.deep,0,1.3,-1,3.35,3.35,.25,48);dial.rotation.x=Math.PI/2;
-   const face=cylinder(world,mats.blue,0,1.3,-.84,3.12,3.12,.08,48);face.rotation.x=Math.PI/2;
-   for(let n=0;n<12;n++){let a=n*Math.PI/6;box(world,mats.gold,Math.sin(a)*2.75,1.3+Math.cos(a)*2.75,-.76,.09,.35,.08,-a);}
-   const hand=box(world,mats.white,0,2.13,-.65,.08,1.7,.08);hand.rotation.z=-.45;props.push({type:'hand',o:hand});
-   box(world,mats.deep,0,.05,.2,7,.2,4);
-   student=makeStudent(world,0,.12,1.2,.86);
-   for(let j=0;j<5;j++){let a=ico(world,j%2?mats.gold:mats.white,-2.5+j*1.2,.5+(j%2)*.55,2.1,.28);props.push({type:'float',o:a,phase:j});}
-   const sleep=cylinder(world,mats.blue,2.9,.15,1.7,.3,.3,.08,12);props.push({type:'sleep',o:sleep});
+   // Giant horizontal clock: the student literally runs across its face.
+   const base=cylinder(world,mats.deep,0,.02,0,3.65,3.65,.34,64);
+   const rimClock=cylinder(world,mats.gold,0,.20,0,3.48,3.48,.12,64);
+   const face=cylinder(world,mats.blue,0,.28,0,3.34,3.34,.10,64);
+   // Raised outer bezel and minute markings on the clock surface.
+   const bezel=new THREE.Mesh(new THREE.TorusGeometry(3.48,.075,8,64),mats.gold);
+   bezel.rotation.x=Math.PI/2;bezel.position.y=.29;world.add(bezel);
+   for(let n=0;n<60;n++){
+     const a=n*Math.PI/30,major=n%5===0;
+     const mark=box(world,major?mats.white:mats.gold,Math.sin(a)*(major?2.98:3.08),.345,Math.cos(a)*(major?2.98:3.08),major?.11:.045,major?.035:.02,major?.34:.16,-a);
+   }
+   // Clock hands sweep beneath the runner's path.
+   const minute=box(world,mats.white,0,.37,-.78,.09,.035,2.25);minute.rotation.y=.42;
+   const second=box(world,mats.gold,.52,.39,.05,.055,.035,2.75);second.rotation.y=-1.18;
+   const hub=cylinder(world,mats.gold,0,.41,0,.16,.16,.10,12);
+   props.push({type:'hand',o:minute},{type:'secondHand',o:second});
+   // Student is placed on top of the clock face, leaning into a running stride.
+   student=makeStudent(world,0,.43,.15,.88);
+   student.rotation.x=-.08;student.rotation.z=-.08;
+   props.push({type:'runner',o:student});
+   // Falling deadlines orbit the edge: books, laptop and bag-like props.
+   const book=box(world,mats.red,-2.15,.8,1.55,.62,.16,.82,.25);
+   const book2=box(world,mats.white,2.18,.75,-1.55,.65,.15,.82,-.3);
+   const laptop=box(world,mats.deep,2.55,.85,.8,.8,.10,.58,.45);
+   const bag=ball(world,mats.gold,-2.55,.75,-.85,.38,.42,.24,8);
+   props.push({type:'deadline',o:book,phase:0},{type:'deadline',o:book2,phase:1},{type:'deadline',o:laptop,phase:2},{type:'deadline',o:bag,phase:3});
    props.push({type:'clock',o:face});
  }else if(i===1){
    student=makeStudent(world,0,.05,1,.9);
@@ -144,7 +161,7 @@ function update(dt){
  const local=elapsed-scenes[idx].start;
  if(student){student.position.y=.05+Math.sin(elapsed*3.2)*.045;student.rotation.y=Math.sin(elapsed*.55)*.12;}
  props.forEach(p=>{
-  if(p.type==='hand')p.o.rotation.z=-.4-elapsed*.5;
+  if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;\n  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;\n  if(p.type==='runner'){p.o.position.y=.43+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}\n  if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
   if(p.type==='screen')p.o.position.y=2.5-(p.phase%2)*.4+Math.sin(elapsed*2+p.phase)*.12;
   if(p.type==='arm')p.o.rotation.z=Math.sin(elapsed*2+p.phase)*.4;
@@ -160,7 +177,7 @@ function update(dt){
  let flash=document.querySelector('#flash');let black=(idx===3&&((local>8&&local<10)||(local>17&&local<18.2)));flash.style.opacity=black?1:0;flash.style.background='#02050b';
  const targetX=idx===0?Math.sin(elapsed*.3)*.35:idx===3?Math.sin(elapsed*.8)*.12:0;
  camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
- camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.lookAt(0,1.45,0);
+ if(idx===0){camera.position.set(5.6,8.4,10.5);camera.lookAt(0,.65,0);}\n else {camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.lookAt(0,1.45,0);}
  document.querySelector('#time').textContent=fmt(elapsed);
  document.querySelector('#progress').style.width=(elapsed/duration*100)+'%';
 }
