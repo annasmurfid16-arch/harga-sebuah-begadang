@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090f1d" />
+  <meta name="description" content="Harga Sebuah Begadang — animasi low-poly tentang mahasiswa dan utang tidur." />
+  <title>Harga Sebuah Begadang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="player-wrap" aria-label="Pemutar animasi">
+      <div class="player" id="player">
+        <canvas id="scene" aria-label="Animasi 3D low-poly Harga Sebuah Begadang"></canvas>
+        <div class="vignette"></div>
+        <header class="hud">
+          <div class="brand"><span class="brand-dot"></span> LOW-POLY SHORT FILM</div>
+          <div class="chapter" id="chapter">01 / 05</div>
+        </header>
+        <div class="scene-copy">
+          <p class="eyebrow" id="eyebrow">SEBUAH SIKLUS YANG TAK SELESAI</p>
+          <h1 id="sceneTitle">HARGA SEBUAH<br>BEGADANG</h1>
+          <p class="subtitle" id="sceneSubtitle">Ketika istirahat terasa seperti kemewahan.</p>
+        </div>
+        <div class="bottom-hud">
+          <div class="caption" id="caption">“Satu tugas lagi. Satu malam lagi.”</div>
+          <div class="time-row"><span id="time">00:00</span><span>02:50</span></div>
+          <div class="progress"><i id="progress"></i></div>
+        </div>
+        <div class="flash" id="flash"></div>
+        <div class="center-message" id="centerMessage"></div>
+        <div class="start-cover" id="startCover">
+          <div class="cover-tag">FILM PENDEK • 3D LOW-POLY</div>
+          <div class="cover-title">HARGA SEBUAH<br><em>BEGADANG</em></div>
+          <p>Di balik layar yang terus menyala,<br>ada tubuh yang terus diminta bertahan.</p>
+          <button id="coverPlay">MULAI FILM <span>▶</span></button>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="control primary" id="play">▶ <span>Putar</span></button>
+        <button class="control" id="restart">↺ <span>Ulangi</span></button>
+        <div class="control-spacer"></div>
+        <button class="control" id="prev" aria-label="Adegan sebelumnya">←</button>
+        <button class="control" id="next" aria-label="Adegan berikutnya">→</button>
+        <button class="control" id="mute" aria-label="Suara">♫</button>
+      </div>
+    </section>
+    <aside class="info">
+      <div class="info-kicker">SEBUAH CERITA TENTANG WAKTU, TUNTUTAN, DAN TUBUH</div>
+      <h2>Produktif sampai<br><span>lupa beristirahat.</span></h2>
+      <p class="intro">Begadang sering terlihat seperti pilihan pribadi. Namun tenggat, tuntutan akademik, pekerjaan, dan budaya selalu sibuk bisa membuat tidur terasa seperti sesuatu yang harus dikorbankan.</p>
+      <div class="scene-list" id="sceneList">
+        <button class="scene-item active" data-scene="0"><b>01</b><span><strong>Treadmill di Atas Jarum Jam</strong><small>Waktu terus mengejar.</small></span><i>00:35</i></button>
+        <button class="scene-item" data-scene="1"><b>02</b><span><strong>Tangan Gurita & Layar Terbelah</strong><small>Semua hal meminta perhatian.</small></span><i>01:05</i></button>
+        <button class="scene-item" data-scene="2"><b>03</b><span><strong>Mode Overclock</strong><small>Tubuh dipaksa melewati batas.</small></span><i>01:40</i></button>
+        <button class="scene-item" data-scene="3"><b>04</b><span><strong>Kedipan Hitam</strong><small>Microsleep bukan hal sepele.</small></span><i>02:10</i></button>
+        <button class="scene-item" data-scene="4"><b>05</b><span><strong>Utang Biologis</strong><small>Tubuh ikut menanggung akibatnya.</small></span><i>02:50</i></button>
+      </div>
+      <div class="disclaimer"><strong>Catatan:</strong> Adegan ini merupakan visualisasi edukatif, bukan diagnosis medis. Kurang tidur dapat mengganggu fokus, suasana hati, dan keselamatan; jangan berkendara saat mengantuk.</div>
+      <footer>Prototype interaktif • Three.js • 9:16</footer>
+    </aside>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
