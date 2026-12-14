@@ -107,7 +107,7 @@ function buildScene(i){
    const hub=cylinder(world,mats.gold,0,.41,0,.16,.16,.10,12);
    props.push({type:'hand',o:minute},{type:'secondHand',o:second});
    // Student is placed on top of the clock face, leaning into a running stride.
-   student=makeStudent(world,0,.43,.15,.88);
+   student=makeStudent(world,0,.34,.15,.88);
    student.rotation.x=-.08;student.rotation.z=-.08;
    props.push({type:'runner',o:student});
    // Falling deadlines orbit the edge: books, laptop and bag-like props.
@@ -161,7 +161,7 @@ function update(dt){
  const local=elapsed-scenes[idx].start;
  if(student){student.position.y=.05+Math.sin(elapsed*3.2)*.045;student.rotation.y=Math.sin(elapsed*.55)*.12;}
  props.forEach(p=>{
-  if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;\n  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;\n  if(p.type==='runner'){p.o.position.y=.43+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}\n  if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
+  if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;\n  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;\n  if(p.type==='runner'){p.o.position.y=.34+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}\n  if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
   if(p.type==='screen')p.o.position.y=2.5-(p.phase%2)*.4+Math.sin(elapsed*2+p.phase)*.12;
   if(p.type==='arm')p.o.rotation.z=Math.sin(elapsed*2+p.phase)*.4;
