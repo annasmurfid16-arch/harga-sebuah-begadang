@@ -218,14 +218,92 @@ function buildScene(i){
    for(let j=0;j<3;j++){let c=line(world,mats.red,[-1.1+j*.8,2.7,.5],[-.5+j*.8,2.2,.5],.035);props.push({type:'cable',o:c,phase:j});}
    const sign=ico(world,mats.red,2.2,2.7,-.3,.4);props.push({type:'pulse',o:sign});
  }else if(i===3){
-   // Stylized night road and approaching headlights.
-   box(world,mats.deep,0,-.01,-1,7,.06,15);
-   for(let j=-2;j<=2;j++){box(world,mats.gold,j*1.15,.02,-1,.045,.025,14);}
-   for(let j=0;j<7;j++){box(world,mats.white,0,.03,-5+j*1.8,.12,.025,.75);}
-   student=makeStudent(world,0,.05,3,.62);
-   box(world,mats.deep,0,1.35,2,3,.08,1.2);
-   const lights=group(world);lights.position.set(0,.8,-5);for(let s of [-1,1]){ico(lights,mats.gold,s*.7,0,0,.22);const beam=new THREE.Mesh(new THREE.ConeGeometry(.7,4,5),new THREE.MeshBasicMaterial({color:'#f3dcaa',transparent:true,opacity:.13,depthWrite:false}));beam.rotation.x=-Math.PI/2;beam.position.set(s*.7,-.15,-2);lights.add(beam);}props.push({type:'lights',o:lights});
-   const blink=box(world,mats.deep,0,2.3,0,2.9,1.5,.2);props.push({type:'blink',o:blink});
+   // First-person driver POV: a winding mountain road at night, no visible avatar.
+   scene.background=new THREE.Color('#030914');scene.fog=new THREE.Fog('#030914',9,34);
+   // Mountain silhouettes frame the road.
+   for(let s of [-1,1]){
+     const ridge=group(world);ridge.position.set(s*7,0,-10);
+     for(let j=0;j<9;j++){
+       const h=2.8+(j%4)*1.15;
+       const peak=new THREE.Mesh(new THREE.ConeGeometry(2.4,h,5),mats.deep);
+       peak.position.set((j-4)*1.55,h*.48,-(j%3)*2.4);peak.castShadow=true;ridge.add(peak);
+     }
+   }
+   // Road ribbon follows a clear right-hand bend in the distance.
+   const roadCurve=new THREE.CatmullRomCurve3([
+     new THREE.Vector3(0,.015,9),new THREE.Vector3(0,.015,3),
+     new THREE.Vector3(.05,.015,-2),new THREE.Vector3(.55,.015,-7),
+     new THREE.Vector3(2.0,.015,-12),new THREE.Vector3(4.8,.015,-18),
+     new THREE.Vector3(8.2,.015,-24)
+   ]);
+   const roadPts=roadCurve.getPoints(100), roadVerts=[], roadIdx=[];
+   for(let n=0;n<roadPts.length;n++){
+     const p=roadPts[n], tangent=roadCurve.getTangent(n/100);
+     const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+     roadVerts.push(p.x-side.x*3.2,p.y,p.z-side.z*3.2,p.x+side.x*3.2,p.y,p.z+side.z*3.2);
+     if(n<roadPts.length-1){const a=n*2;roadIdx.push(a,a+1,a+2,a+1,a+3,a+2);}
+   }
+   const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVerts,3));roadGeo.setIndex(roadIdx);roadGeo.computeVertexNormals();
+   const asphalt=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:'#202a36',roughness:1,side:THREE.DoubleSide}));asphalt.receiveShadow=true;world.add(asphalt);
+   // Center dashes and reflective edge lines follow the same bend.
+   for(let n=0;n<34;n++){
+     const t=n/34,p=roadCurve.getPoint(t),tan=roadCurve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+     if(n%2===0){const dash=box(world,mats.white,p.x,.045,p.z,.10,.025,.72);dash.rotation.y=Math.atan2(tan.x,tan.z);}
+     for(let s of [-1,1]){
+       const edge=box(world,mats.gold,p.x+side.x*s*2.95,.04,p.z+side.z*s*2.95,.055,.025,.42);
+       edge.rotation.y=Math.atan2(tan.x,tan.z);
+     }
+   }
+   // Guardrail on the outside of the bend, with regularly spaced posts.
+   for(let n=0;n<28;n++){
+     const t=.12+n*.027,p=roadCurve.getPoint(t),tan=roadCurve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+     const x=p.x+side.x*3.75,z=p.z+side.z*3.75;
+     box(world,mats.blue,x,.48,z,.12,.95,.14);
+     const rail=box(world,mats.white,x,.86,z,.16,.13,1.15);rail.rotation.y=Math.atan2(tan.x,tan.z);
+   }
+   // Sparse dark pines on the mountain shoulder.
+   for(let n=0;n<22;n++){
+     const t=(n%11)/12+.08,p=roadCurve.getPoint(t),s=n<11?-1:1;
+     const tan=roadCurve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+     const x=p.x+side.x*s*(5.0+(n%3)*.8),z=p.z+side.z*s*(5.0+(n%3)*.8);
+     const trunk=cylinder(world,mats.wood,x,.55,z,.12,.16,1.1,6);
+     const crown=new THREE.Mesh(new THREE.ConeGeometry(.72,2.0,6),mats.green);crown.position.set(x,1.9,z);world.add(crown);
+   }
+   // Dashboard fills the bottom foreground; dim instruments glow toward the driver.
+   const dash=box(world,mats.deep,0,.52,5.9,5.8,.62,1.15);
+   const dashTop=box(world,mats.navy,0,.84,5.55,5.9,.16,.72);
+   const instrument=group(world);instrument.position.set(0,.94,5.12);
+   for(let s of [-1,1]){
+     const gauge=new THREE.Mesh(new THREE.CircleGeometry(.28,32),new THREE.MeshBasicMaterial({color:'#173a48'}));gauge.position.set(s*.82,0,0.01);instrument.add(gauge);
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.025,6,32),new THREE.MeshBasicMaterial({color:'#68c6d4'}));ring.position.set(s*.82,0,.025);instrument.add(ring);
+     const needle=box(instrument,mats.gold,s*.82,.08,.055,.018,.18,.018);needle.rotation.z=s*.22;
+   }
+   const console=box(world,mats.blue,0,.67,5.0,.72,.34,.16);
+   for(let n=0;n<3;n++){const led=new THREE.Mesh(new THREE.CircleGeometry(.045,12),new THREE.MeshBasicMaterial({color:n===1?'#f4b65c':'#54c6ce'}));led.position.set((n-1)*.18,.72,4.905);world.add(led);}
+   // Steering wheel ring and central hub face the driver/camera.
+   const wheel=group(world);wheel.position.set(0,1.17,4.72);
+   const wheelRing=new THREE.Mesh(new THREE.TorusGeometry(.83,.105,10,64),new THREE.MeshStandardMaterial({color:'#111923',roughness:.45,metalness:.25}));wheel.add(wheelRing);
+   const hub=box(wheel,mats.deep,0,0,.02,.43,.35,.18);
+   for(let s of [-1,1]){const spoke=box(wheel,mats.blue,s*.27,-.03,.01,.48,.085,.10);spoke.rotation.z=s*.34;}
+   const wheelLogo=ico(wheel,mats.gold,0,0,.13,.09);
+   // Both blocky hands visibly grip the wheel at roughly 10 and 2 o'clock.
+   const hands=group(wheel);
+   for(let s of [-1,1]){
+     const hand=group(hands);hand.position.set(s*.59,.48,.04);hand.rotation.z=-s*.38;
+     box(hand,mats.skin,0,0,0,.23,.34,.19);
+     box(hand,mats.skin,0,-.17,.035,.22,.13,.20);
+   }
+   props.push({type:'steering',o:wheel},{type:'dashboard',o:instrument});
+   // Headlight cones cast warm pools onto the road ahead.
+   for(let s of [-1,1]){
+     const spot=new THREE.SpotLight('#ffe2a8',34,25,Math.PI/7,.55,1.4);
+     spot.position.set(s*.78,.75,5.35);spot.target.position.set(1.0,-.1,-9);world.add(spot,spot.target);
+     const beam=new THREE.Mesh(new THREE.ConeGeometry(2.0,12,16),new THREE.MeshBasicMaterial({color:'#ffe8b6',transparent:true,opacity:.045,depthWrite:false}));
+     beam.position.set(1.0,.42,-2.0);beam.rotation.x=-Math.PI/2;world.add(beam);
+   }
+   const headGlow=new THREE.PointLight('#f5dca7',2.0,13);headGlow.position.set(0,1.1,3.6);world.add(headGlow);
+   const blink=box(world,mats.deep,0,1.65,0,7.5,3.5,.15);blink.material=new THREE.MeshBasicMaterial({color:'#02040a',transparent:true,opacity:1});blink.visible=false;props.push({type:'blink',o:blink});
+   props.push({type:'roadCamera',o:wheel});
  }else{
    student=makeStudent(world,0,.05,.8,1);
    box(world,mats.wood,0,.8,-.5,3.3,.18,1.7);box(world,mats.deep,0,1.7,-.9,1.4,1.4,.14);
@@ -265,7 +343,9 @@ function update(dt){
   if(p.type==='dizzy'){p.o.rotation.y=elapsed*2.2;p.o.position.y=3.05+Math.sin(elapsed*4)*.06;}
   if(p.type==='spark'){p.o.material=mats.gold;p.o.scale.setScalar(.5+Math.abs(Math.sin(elapsed*9+p.phase))*1.8);}
   if(p.type==='pulse')p.o.scale.setScalar(.8+Math.sin(elapsed*7)*.35);
-  if(p.type==='lights')p.o.position.z=-5+Math.sin(elapsed*1.4)*.3;
+  if(p.type==='steering'){p.o.rotation.z=Math.sin(local*.55)*.10+(local>5?-.24:0);p.o.rotation.x=Math.sin(elapsed*1.8)*.018;}
+  if(p.type==='dashboard'){p.o.rotation.z=Math.sin(elapsed*2.2)*.012;}
+  if(p.type==='roadCamera'){p.o.position.x=Math.sin(elapsed*1.5)*.035;}
   if(p.type==='blink')p.o.visible=(local>8&&local<10.1);
   if(p.type==='receipt')p.o.scale.y=1+Math.min(1,local/40)*.65;
   if(p.type==='debt')p.o.position.y=1.6-p.phase*.3+Math.sin(elapsed*2+p.phase)*.04;
@@ -273,10 +353,17 @@ function update(dt){
  });
  // Microsleep blackout beat: two short eyelid-like black intervals.
  let flash=document.querySelector('#flash');let black=(idx===3&&((local>8&&local<10)||(local>17&&local<18.2)));flash.style.opacity=black?1:0;flash.style.background='#02050b';
- const targetX=idx===0?Math.sin(elapsed*.3)*.35:idx===3?Math.sin(elapsed*.8)*.12:0;
- camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
+ const targetX=idx===0?Math.sin(elapsed*.3)*.35:0;
  if(idx===0){camera.position.set(5.6,8.4,10.5);camera.lookAt(0,.65,0);}
- else {camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.lookAt(0,1.45,0);}
+ else if(idx===3){
+   const sway=Math.sin(elapsed*1.25)*.055;
+   camera.position.set(sway,1.72+Math.sin(elapsed*2.0)*.018,8.0);
+   camera.lookAt(1.0+sway,1.45,-2.5);
+ }else{
+   camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
+   camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.position.z=13.5;
+   camera.lookAt(0,1.45,0);
+ }
  document.querySelector('#time').textContent=fmt(elapsed);
  document.querySelector('#progress').style.width=(elapsed/duration*100)+'%';
 }
