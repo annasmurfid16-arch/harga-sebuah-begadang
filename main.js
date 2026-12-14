@@ -97,9 +97,19 @@ function buildScene(i){
    bezel.rotation.x=Math.PI/2;bezel.position.y=.29;world.add(bezel);
    for(let n=0;n<60;n++){
      const a=n*Math.PI/30,major=n%5===0;
-     const mark=box(world,major?mats.white:mats.gold,Math.sin(a)*(major?2.98:3.08),.345,Math.cos(a)*(major?2.98:3.08),major?.11:.045,major?.035:.02,major?.34:.16,-a);
+     box(world,major?mats.white:mats.gold,Math.sin(a)*(major?2.98:3.08),.345,Math.cos(a)*(major?2.98:3.08),major?.11:.045,major?.035:.02,major?.34:.16,-a);
    }
-   // Clock hands sweep beneath the runner's path.
+   // Large readable numerals make the prop unmistakably a clock face.
+   for(let n=1;n<=12;n++){
+     const a=n*Math.PI/6, x=Math.sin(a)*2.55, z=Math.cos(a)*2.55;
+     const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+     const ctx=canvas.getContext('2d');ctx.clearRect(0,0,128,128);
+     ctx.fillStyle='#f4e6c8';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),64,66);
+     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+     const numeral=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+     numeral.position.set(x,.39,z);numeral.rotation.x=-Math.PI/2;world.add(numeral);
+   }
+   // Distinct hour and minute hands with a central pivot.
    const minute=box(world,mats.white,0,.37,-.78,.09,.035,2.25);minute.rotation.y=.42;
    const second=box(world,mats.gold,.52,.39,.05,.055,.035,2.75);second.rotation.y=-1.18;
    const hub=cylinder(world,mats.gold,0,.41,0,.16,.16,.10,12);
@@ -116,12 +126,47 @@ function buildScene(i){
    props.push({type:'deadline',o:book,phase:0},{type:'deadline',o:book2,phase:1},{type:'deadline',o:laptop,phase:2},{type:'deadline',o:bag,phase:3});
    props.push({type:'clock',o:face});
  }else if(i===1){
-   student=makeStudent(world,0,.05,1,.9);
-   box(world,mats.wood,0,.8,-.1,3.2,.18,1.5);box(world,mats.deep,0,1.55,-.45,1.7,1.25,.13);
-   for(let j=0;j<5;j++){const g=group(world);g.position.set(-2.2+j*1.1,2.5-(j%2)*.4,-.2);box(g,mats.deep,0,0,0,.85,.9,.12);box(g,j%2?mats.red:mats.screen,0,0,.075,.68,.67,.035);props.push({type:'screen',o:g,phase:j});}
-   for(let j=0;j<4;j++){const arm=box(world,mats.gold,-2+j*1.3,1.9,.8,.08,1.25,.08);arm.rotation.z=(j-1.5)*.27;props.push({type:'arm',o:arm,phase:j});}
-   // Vanishing bed silhouette.
-   box(world,mats.blue,-2.2,.5,-2,1.5,.25,2.4);box(world,mats.white,-2.2,.68,-2.8,1.3,.13,.6);
+   // Multitasking: the student sits facing a main monitor while extra octopus arms reach devices.
+   student=makeStudent(world,0,.05,-.75,.88);
+   student.rotation.y=0;
+   // Desk and workstation placed directly in front of the student's face.
+   box(world,mats.wood,0,.92,1.05,3.8,.20,1.45);
+   box(world,mats.deep,0,1.72,.55,1.72,1.22,.16);
+   box(world,mats.screen,0,1.72,.655,1.48,.91,.035);
+   box(world,mats.deep,0,1.12,.66,.16,.30,.14);
+   box(world,mats.deep,0,1.045,1.18,1.05,.045,.34);
+   // Laptop, phone, books and a ringing notification device show competing tasks.
+   const laptop=group(world);laptop.position.set(-1.18,1.04,1.12);
+   box(laptop,mats.deep,0,.42,0,.72,.76,.09);box(laptop,mats.screen,0,.42,.052,.62,.62,.025);
+   box(laptop,mats.white,0,.025,.18,.82,.045,.42);
+   const phone=box(world,mats.deep,1.22,1.12,1.18,.32,.055,.58,.18);
+   box(world,mats.red,1.22,1.152,1.18,.24,.012,.43,.18);
+   box(world,mats.white,-1.45,1.08,.18,.62,.12,.78,-.16);
+   box(world,mats.red,-1.45,1.15,.18,.62,.025,.78,-.16);
+   // Four articulated-looking tentacle arms grow from behind the avatar's shoulders.
+   const tentacleMat=mats.gold;
+   for(let j=0;j<4;j++){
+     const side=j%2===0?-1:1, row=Math.floor(j/2);
+     const root=group(world);root.position.set(side*.38,1.55-row*.22,-.95);
+     const reachX=side*(1.05+row*.48), reachY=.35+(j%3)*.38, reachZ=1.8+row*.22;
+     const points=[
+       new THREE.Vector3(0,0,0),
+       new THREE.Vector3(side*.35,.55+row*.12,.25),
+       new THREE.Vector3(side*.72,.72-row*.12,.72),
+       new THREE.Vector3(reachX,reachY,reachZ)
+     ];
+     const curve=new THREE.CatmullRomCurve3(points);
+     const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.085,8,false),tentacleMat);
+     tube.castShadow=true;root.add(tube);
+     const palm=box(root,mats.skin,reachX,reachY,reachZ,.24,.16,.22);
+     for(let f=0;f<3;f++)box(root,mats.skin,reachX+(f-1)*.10,reachY-.13,reachZ+.03,.055,.18,.07);
+     props.push({type:'tentacle',o:root,phase:j});
+   }
+   props.push({type:'notification',o:phone,phase:0});
+   props.push({type:'screen',o:laptop,phase:1});
+   // A dim bed in the background contrasts with the work that keeps the student awake.
+   box(world,mats.blue,-2.15,.35,-2.7,1.45,.22,2.25);
+   box(world,mats.white,-2.15,.49,-3.35,1.25,.12,.62);
  }else if(i===2){
    student=makeStudent(world,-.6,.05,.4,1.1);
    box(world,mats.wood,0,.8,-.4,3.6,.18,1.6);box(world,mats.deep,0,1.6,-1,1.55,1.3,.16);
@@ -171,8 +216,10 @@ function update(dt){
   if(p.type==='runner'){p.o.position.y=.34+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}
   if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
-  if(p.type==='screen')p.o.position.y=2.5-(p.phase%2)*.4+Math.sin(elapsed*2+p.phase)*.12;
+  if(p.type==='screen'&&idx!==1)p.o.position.y=2.5-(p.phase%2)*.4+Math.sin(elapsed*2+p.phase)*.12;
   if(p.type==='arm')p.o.rotation.z=Math.sin(elapsed*2+p.phase)*.4;
+  if(p.type==='tentacle'){p.o.rotation.z=Math.sin(elapsed*2.8+p.phase)*.16;p.o.rotation.x=Math.cos(elapsed*2.2+p.phase)*.12;}
+  if(p.type==='notification'){p.o.rotation.z=.18+Math.sin(elapsed*7)*.06;}
   if(p.type==='spark'){p.o.material=mats.gold;p.o.scale.setScalar(.5+Math.abs(Math.sin(elapsed*9+p.phase))*1.8);}
   if(p.type==='pulse')p.o.scale.setScalar(.8+Math.sin(elapsed*7)*.35);
   if(p.type==='lights')p.o.position.z=-5+Math.sin(elapsed*1.4)*.3;
