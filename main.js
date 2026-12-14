@@ -109,11 +109,12 @@ function buildScene(i){
      const numeral=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
      numeral.position.set(x,.39,z);numeral.rotation.x=-Math.PI/2;world.add(numeral);
    }
-   // Distinct hour and minute hands with a central pivot.
-   const minute=box(world,mats.white,0,.37,-.78,.09,.035,2.25);minute.rotation.y=.42;
-   const second=box(world,mats.gold,.52,.39,.05,.055,.035,2.75);second.rotation.y=-1.18;
-   const hub=cylinder(world,mats.gold,0,.41,0,.16,.16,.10,12);
-   props.push({type:'hand',o:minute},{type:'secondHand',o:second});
+   // Both clock hands share the exact center pivot; minute hand is longer.
+   const handPivot=group(world);handPivot.position.set(0,.385,0);
+   const hourHand=box(handPivot,mats.white,0,.018,-.48,.13,.045,.98);
+   const minuteHand=box(handPivot,mats.gold,0,.045,-.91,.075,.035,1.82);
+   props.push({type:'clockHands',o:handPivot});
+   const hub=cylinder(world,mats.gold,0,.445,0,.17,.17,.12,16);
    // Student is placed on top of the clock face, leaning into a running stride.
    student=makeStudent(world,0,.34,.15,.88);
    student.rotation.x=-.08;student.rotation.z=-.08;
@@ -131,13 +132,18 @@ function buildScene(i){
    student.rotation.y=0;
    // Desk and workstation placed directly in front of the student's face.
    box(world,mats.wood,0,.92,1.05,3.8,.20,1.45);
+   // Monitor faces the student (-Z); camera sees only its rear casing (+Z).
    box(world,mats.deep,0,1.72,.55,1.72,1.22,.16);
-   box(world,mats.screen,0,1.72,.655,1.48,.91,.035);
-   box(world,mats.deep,0,1.12,.66,.16,.30,.14);
-   box(world,mats.deep,0,1.045,1.18,1.05,.045,.34);
+   box(world,mats.screen,0,1.72,.445,1.48,.91,.025);
+   box(world,mats.blue,0,1.72,.646,1.58,1.08,.055);
+   box(world,mats.deep,0,1.12,.55,.18,.30,.18);
+   box(world,mats.deep,0,1.045,.55,1.05,.045,.42);
+   // Rear ventilation slots and a small maker badge establish the back view.
+   for(let k=0;k<7;k++)box(world,mats.blue,-.48+k*.16,1.93,.678,.075,.018,.012);
+   box(world,mats.gold,0,1.48,.678,.12,.07,.015);
    // Laptop, phone, books and a ringing notification device show competing tasks.
    const laptop=group(world);laptop.position.set(-1.18,1.04,1.12);
-   box(laptop,mats.deep,0,.42,0,.72,.76,.09);box(laptop,mats.screen,0,.42,.052,.62,.62,.025);
+   box(laptop,mats.deep,0,.42,0,.72,.76,.09);box(laptop,mats.screen,0,.42,-.052,.62,.62,.025);box(laptop,mats.blue,0,.42,.058,.66,.68,.025);
    box(laptop,mats.white,0,.025,.18,.82,.045,.42);
    const phone=box(world,mats.deep,1.22,1.12,1.18,.32,.055,.58,.18);
    box(world,mats.red,1.22,1.152,1.18,.24,.012,.43,.18);
@@ -211,8 +217,7 @@ function update(dt){
    if(u.leftArm){u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;}
  }
  props.forEach(p=>{
-  if(p.type==='hand')p.o.rotation.y=.42+elapsed*.22;
-  if(p.type==='secondHand')p.o.rotation.y=-1.18-elapsed*.9;
+  if(p.type==='clockHands'){p.o.rotation.y=elapsed*.22;const hour=p.o.children[0];if(hour)hour.rotation.y=0;}
   if(p.type==='runner'){p.o.position.y=.34+Math.abs(Math.sin(elapsed*10))*.12;p.o.rotation.z=-.08+Math.sin(elapsed*10)*.035;}
   if(p.type==='deadline'){p.o.position.y=.75+Math.sin(elapsed*3+p.phase)*.28;p.o.rotation.x=Math.sin(elapsed*2+p.phase)*.18;p.o.rotation.z+=Math.sin(elapsed*2+p.phase)*.002;}
   if(p.type==='float')p.o.position.y=.5+(p.phase%2)*.55+Math.sin(elapsed*1.7+p.phase)*.2;
