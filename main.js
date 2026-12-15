@@ -442,33 +442,53 @@ document.querySelector('#prev').addEventListener('click',()=>seekScene(Math.max(
 document.querySelector('#next').addEventListener('click',()=>seekScene(Math.min(4,sceneIndex+1)));
 document.querySelectorAll('.scene-item').forEach(b=>b.addEventListener('click',()=>seekScene(Number(b.dataset.scene))));
 document.querySelector('#mute').addEventListener('click',()=>{muted=!muted;document.querySelector('#mute').textContent=muted?'♫':'♪';});
+let pendingVideoUrl=null;
 document.querySelector('#downloadVideo').addEventListener('click',()=>{
  const button=document.querySelector('#downloadVideo');
- if(!('MediaRecorder' in window)||!canvas.captureStream){alert('Browser ini belum mendukung perekaman video. Coba gunakan Chrome atau Edge terbaru.');return;}
+ // The second, direct user click saves the completed recording. This avoids browsers blocking a delayed auto-download.
+ if(pendingVideoUrl){
+  const link=document.createElement('a');link.href=pendingVideoUrl;link.download='harga-sebuah-begadang.webm';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(pendingVideoUrl),60000);pendingVideoUrl=null;
+  button.innerHTML='⬇ <span>Unduh Video</span>';
+  return;
+ }
  if(videoRecorder&&videoRecorder.state==='recording')return;
+ if(!('MediaRecorder' in window)||!canvas.captureStream){alert('Browser ini belum mendukung perekaman video. Coba gunakan Chrome atau Edge terbaru.');return;}
  const mimeTypes=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
  const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
  if(!mimeType){alert('Format rekaman video tidak didukung browser ini.');return;}
  try{
   videoChunks=[];
   const stream=canvas.captureStream(30);
-  videoRecorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8000000});
+  videoRecorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:6000000});
   videoRecorder.ondataavailable=e=>{if(e.data&&e.data.size)videoChunks.push(e.data);};
+  videoRecorder.onerror=e=>{
+   console.error('Video recording error:',e.error||e);
+   stream.getTracks().forEach(track=>track.stop());
+   videoRecorder=null;button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';
+   alert('Perekaman gagal. Coba muat ulang halaman dan gunakan Chrome atau Edge terbaru.');
+  };
   videoRecorder.onstop=()=>{
    const blob=new Blob(videoChunks,{type:mimeType});
-   const url=URL.createObjectURL(blob);
-   const link=document.createElement('a');link.href=url;link.download='harga-sebuah-begadang.webm';
-   document.body.appendChild(link);link.click();link.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),60000);
    stream.getTracks().forEach(track=>track.stop());
-   button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';
    videoRecorder=null;videoChunks=[];
+   if(!blob.size){button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';alert('File video kosong. Coba rekam ulang.');return;}
+   pendingVideoUrl=URL.createObjectURL(blob);
+   const sizeMB=(blob.size/1024/1024).toFixed(1);
+   button.disabled=false;button.innerHTML='⬇ <span>Simpan Video ('+sizeMB+' MB)</span>';
+   document.querySelector('#centerMessage').style.opacity=0;
   };
   videoRecorder.start(1000);
   button.disabled=true;button.innerHTML='● <span>Merekam 02:50...</span>';
   elapsed=0;sceneIndex=-1;document.querySelector('#centerMessage').style.opacity=0;
   update(0);start();
- }catch(err){console.error(err);alert('Gagal memulai perekaman video di browser ini.');button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';}
+ }catch(err){
+  console.error('Unable to start video recording:',err);
+  if(videoRecorder&&videoRecorder.state!=='inactive'){try{videoRecorder.stop();}catch(_){}}
+  videoRecorder=null;button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';
+  alert('Gagal memulai perekaman. Coba gunakan Chrome atau Edge terbaru.');
+ }
 });
 window.addEventListener('keydown',e=>{if(e.key==='ArrowRight')seekScene(Math.min(4,sceneIndex+1));if(e.key==='ArrowLeft')seekScene(Math.max(0,sceneIndex-1));if(e.key.toLowerCase()==='m')document.querySelector('#mute').click();if(e.code==='Space'){e.preventDefault();playing?pause():start();}});
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){elapsed+=dt;if(elapsed>=duration){elapsed=duration;pause();if(videoRecorder&&videoRecorder.state==='recording'){videoRecorder.stop();}document.querySelector('#centerMessage').style.opacity=1;document.querySelector('#centerMessage').innerHTML='TIDUR BUKAN<br>KELEMAHAN';}update(dt);}renderer.render(scene,camera);requestAnimationFrame(loop);}
