@@ -503,12 +503,20 @@ function update(dt){
  const local=elapsed-scenes[idx].start;
  if(student){
    student.position.y=(idx===0?.34:.05)+Math.sin(elapsed*3.2)*.035;
-   student.rotation.y=idx===4?Math.PI:(idx===2?Math.PI+Math.sin(local*1.35)*.24:Math.sin(elapsed*.55)*.10);
+   student.rotation.y=idx===2||idx===4?Math.PI:Math.sin(elapsed*.55)*.10;
    const gait=idx===0?Math.sin(elapsed*10):Math.sin(elapsed*2.2);
    const swing=idx===0?.72:.12;
    const u=student.userData;
-   if(idx===2&&u.head)u.head.rotation.y=Math.sin(local*2.15)*.58;
-   else if(u.head)u.head.rotation.y=0;
+   if(idx===2&&u.head){
+     // Look left, then right, then return to the monitor and stay focused while typing.
+     const phase=local%9;
+     const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+     let glance=0;
+     if(phase<1.5)glance=-.58*smooth(phase/1.5);
+     else if(phase<3)glance=-.58+1.16*smooth((phase-1.5)/1.5);
+     else if(phase<4.5)glance=.58*(1-smooth((phase-3)/1.5));
+     u.head.rotation.y=glance;
+   }else if(u.head)u.head.rotation.y=0;
    if((idx===2||idx===4)&&u.leftArm){
      // Both hands remain on the keyboard while the avatar repeatedly glances left and right.
      const typing=Math.sin(elapsed*(idx===4?18:23));
