@@ -3,6 +3,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
 const canvas = document.querySelector('#scene');
 const player = document.querySelector('#player');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
+let recordingVertical=false;
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -493,7 +494,7 @@ function buildScene(i){
 
  }
 }
-function resize(){const w=player.clientWidth,h=player.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){const w=player.clientWidth,h=player.clientHeight;if(recordingVertical)renderer.setPixelRatio(1080/w);else renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(player);resize();
 function fmt(t){let s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 function sceneAt(t){return scenes.findIndex(s=>t>=s.start&&t<s.end)|| (t>=130?4:0);}
@@ -599,7 +600,7 @@ document.querySelector('#downloadVideo').addEventListener('click',()=>{
  const button=document.querySelector('#downloadVideo');
  // The second, direct user click saves the completed recording. This avoids browsers blocking a delayed auto-download.
  if(pendingVideoUrl){
-  const link=document.createElement('a');link.href=pendingVideoUrl;link.download='harga-sebuah-begadang.webm';
+  const link=document.createElement('a');link.href=pendingVideoUrl;link.download='harga-sebuah-begadang-1080x1920.webm';
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(pendingVideoUrl),60000);pendingVideoUrl=null;
   button.innerHTML='⬇ <span>Unduh Video</span>';
@@ -612,16 +613,20 @@ document.querySelector('#downloadVideo').addEventListener('click',()=>{
  if(!mimeType){alert('Format rekaman video tidak didukung browser ini.');return;}
  try{
   videoChunks=[];
+  // Render at a fixed 1080x1920 canvas while keeping the on-page preview size unchanged.
+  recordingVertical=true;resize();
   const stream=canvas.captureStream(30);
   videoRecorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:6000000});
   videoRecorder.ondataavailable=e=>{if(e.data&&e.data.size)videoChunks.push(e.data);};
   videoRecorder.onerror=e=>{
+   recordingVertical=false;resize();
    console.error('Video recording error:',e.error||e);
    stream.getTracks().forEach(track=>track.stop());
    videoRecorder=null;button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';
    alert('Perekaman gagal. Coba muat ulang halaman dan gunakan Chrome atau Edge terbaru.');
   };
   videoRecorder.onstop=()=>{
+   recordingVertical=false;resize();
    const blob=new Blob(videoChunks,{type:mimeType});
    stream.getTracks().forEach(track=>track.stop());
    videoRecorder=null;videoChunks=[];
