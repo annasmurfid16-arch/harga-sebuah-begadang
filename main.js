@@ -499,16 +499,18 @@ function buildScene(i){
    const axisMat=new THREE.MeshStandardMaterial({color:'#dce5f4',roughness:.6});
    box(world,axisMat,0,.02,-.45,5.4,.045,.07);
    const addText=(text,x,y,z,size,color)=>{
-     const cv=document.createElement('canvas');cv.width=512;cv.height=160;
-     const ctx=cv.getContext('2d');ctx.clearRect(0,0,512,160);
-     ctx.font=(text.length>12?'900 42px Arial':'900 92px Arial');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,256,82);
+     const cv=document.createElement('canvas');cv.width=1024;cv.height=180;
+     const ctx=cv.getContext('2d');ctx.clearRect(0,0,1024,180);
+     const fontSize=text.length>30?38:(text.length>12?62:112);
+     ctx.font='900 '+fontSize+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;
+     ctx.fillText(text,512,92,990);
      const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
-     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size*.31),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size*.18),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
      mesh.position.set(x,y,z);world.add(mesh);
    };
    const addPill=(text,x,z,color)=>{
-     const plate=box(world,color,x,.16,z,1.55,.34,.10);
-     addText(text,x,.17,z+.061,.92,'#17223a');
+     box(world,color,x,.16,z,1.62,.34,.10);
+     addText(text,x,.17,z+.061,1.42,'#17223a');
    };
    const bars=[{x:-1.35,h:1.92,color:mats.red,pct:'49,6%',label:'PEREMPUAN'},{x:1.35,h:2.13,color:mats.blue,pct:'54,9%',label:'LAKI-LAKI'}];
    bars.forEach((b,j)=>{
@@ -520,9 +522,13 @@ function buildScene(i){
      const avatar=makeStudent(world,b.x,b.h,.15,.78);
      avatar.rotation.y=0;
      if(j===0){
-       // Longer side locks and a soft hair band distinguish the female avatar.
-       box(avatar,mats.hair,-.29,2.18,.02,.12,.55,.42);
-       box(avatar,mats.hair,.29,2.18,.02,.12,.55,.42);
+       // Hijab: dark fabric cap over the hair with side drapes framing the face.
+       const hijab=mat('hijab','#202d49',.96);
+       ball(avatar,hijab,0,2.48,-.12,.385,.29,.34,12);
+       box(avatar,hijab,0,2.66,-.105,.70,.16,.58);
+       box(avatar,hijab,-.305,2.22,-.005,.16,.55,.40);
+       box(avatar,hijab,.305,2.22,-.005,.16,.55,.40);
+       box(avatar,hijab,0,1.99,-.17,.62,.24,.24);
        box(avatar,mats.red,0,1.55,.22,.42,.12,.035);
      }else{
        box(avatar,mats.blue,0,1.58,.23,.44,.12,.035);
@@ -532,9 +538,8 @@ function buildScene(i){
    // Subtle chart grid and vertical axis keep the comparison legible without crowding the scene.
    for(let y=0;y<=3;y++)box(world,mats.blue,0,.12+y*.72,-.92,5.2,.012,.018);
    box(world,axisMat,-2.75,1.35,-.92,.045,2.7,.045);
-   const source=group(world);source.position.set(0,.03,-.95);
-   addText('SUMBER KIC • APR–MEI 2025',0,.56,1.05,2.15,'#dce5f4');
-   props.push({type:'chartSource',o:source});
+   // Source caption sits clearly below the bars, in front of the chart rather than across it.
+   addText('SUMBER: KATADATA INSIGHT CENTER (KIC) • APRIL–MEI 2025',0,-.43,1.12,4.35,'#dce5f4');
  }
 }
 function resize(){const w=player.clientWidth,h=player.clientHeight;if(recordingVertical)renderer.setPixelRatio(1080/w);else renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
