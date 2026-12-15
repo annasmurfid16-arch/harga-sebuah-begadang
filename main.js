@@ -501,7 +501,7 @@ function buildScene(i){
    const addText=(text,x,y,z,size,color)=>{
      const cv=document.createElement('canvas');cv.width=512;cv.height=160;
      const ctx=cv.getContext('2d');ctx.clearRect(0,0,512,160);
-     ctx.font='900 92px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,256,82);
+     ctx.font=(text.length>12?'900 42px Arial':'900 92px Arial');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,256,82);
      const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size*.31),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
      mesh.position.set(x,y,z);world.add(mesh);
@@ -533,7 +533,7 @@ function buildScene(i){
    for(let y=0;y<=3;y++)box(world,mats.blue,0,.12+y*.72,-.92,5.2,.012,.018);
    box(world,axisMat,-2.75,1.35,-.92,.045,2.7,.045);
    const source=group(world);source.position.set(0,.03,-.95);
-   addText('SURVEI KIC • APRIL–MEI 2025',0,-.02,-.90,1.95,'#dce5f4');
+   addText('SUMBER KIC • APR–MEI 2025',0,.56,1.05,2.15,'#dce5f4');
    props.push({type:'chartSource',o:source});
  }
 }
@@ -545,8 +545,8 @@ function update(dt){
  const idx=sceneAt(elapsed);if(idx!==sceneIndex){sceneIndex=idx;buildScene(idx);setCopy(idx);}
  const local=elapsed-scenes[idx].start;
  if(student){
-   student.position.y=(idx===0?.34:.05)+Math.sin(elapsed*3.2)*.035;
-   student.rotation.y=idx===2||idx===4?Math.PI:Math.sin(elapsed*.55)*.10;
+   student.position.y=(idx===0?.34:.05)+ (idx===5?0:Math.sin(elapsed*3.2)*.035);
+   student.rotation.y=idx===2||idx===4?Math.PI:(idx===5?0:Math.sin(elapsed*.55)*.10);
    const gait=idx===0?Math.sin(elapsed*10):Math.sin(elapsed*2.2);
    const swing=idx===0?.72:.12;
    const u=student.userData;
@@ -560,6 +560,7 @@ function update(dt){
      else if(phase<4.5)glance=.58*(1-smooth((phase-3)/1.5));
      u.head.rotation.y=glance;
    }else if(u.head)u.head.rotation.y=0;
+   if(idx===5&&u.leftArm){u.leftArm.rotation.set(0,0,0);u.rightArm.rotation.set(0,0,0);u.leftLeg.rotation.set(0,0,0);u.rightLeg.rotation.set(0,0,0);}
    if((idx===2||idx===4)&&u.leftArm){
      // Both hands remain on the keyboard while the avatar repeatedly glances left and right.
      const typing=Math.sin(elapsed*(idx===4?18:23));
@@ -630,7 +631,7 @@ function update(dt){
    // Roll the whole driver's view as the car fishtails toward the cliff edge.
    camera.rotateZ(-drift*.24+Math.sin(elapsed*4.5)*.018);
  }else if(idx===5){
-   camera.position.set(0,3.75,14.2);camera.lookAt(0,2.55,-.15);
+   camera.position.set(0,4.0,16.2);camera.lookAt(0,2.55,-.15);
  }else{
    camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
    camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.position.z=13.5;
