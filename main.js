@@ -194,7 +194,7 @@ function buildScene(i){
    student.rotation.y=Math.PI;
    const u=student.userData;
    // Chair and seat: hips settle into the chair, knees bent under the desk.
-   const chair=group(world);chair.position.set(0,0,2.15);
+   const chair=group(world);chair.position.set(0,0,.85);
    box(chair,mats.deep,0,1.08,0,.82,.95,.20);
    box(chair,mats.blue,0,.58,.12,.92,.16,.82);
    cylinder(chair,mats.deep,0,.22,.12,.10,.10,.56,12);
@@ -216,9 +216,9 @@ function buildScene(i){
    box(world,mats.deep,0,1.34,-.91,.16,.42,.16);
    box(world,mats.deep,0,1.14,-.91,.82,.08,.48);
    // Keyboard and mouse where both hands reach.
-   const keyboard=box(world,mats.deep,0,1.125,-.02,1.18,.055,.42);
-   for(let k=0;k<5;k++)for(let n=0;n<12;n++)box(world,mats.white,-.51+n*.093,1.158,-.18+k*.075,.065,.012,.045);
-   ball(world,mats.deep,.88,1.14,-.02,.11,.075,.13,10);
+   const keyboard=box(world,mats.deep,0,1.125,.52,1.18,.055,.42);
+   for(let k=0;k<5;k++)for(let n=0;n<12;n++)box(world,mats.white,-.51+n*.093,1.158,.36+k*.075,.065,.012,.045);
+   ball(world,mats.deep,.88,1.14,.52,.11,.075,.13,10);
    // A mountain of assignments: books, folders, loose paper stacks and binders.
    const paperStacks=[[-1.55,1.20,-.02],[-1.95,1.36,-.16],[1.55,1.19,-.08],[1.92,1.38,-.18],[-1.35,1.52,-.12],[1.36,1.55,-.16]];
    paperStacks.forEach((p,j)=>{
