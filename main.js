@@ -522,13 +522,14 @@ function buildScene(i){
      const avatar=makeStudent(world,b.x,b.h,.15,.78);
      avatar.rotation.y=0;
      if(j===0){
-       // Hijab: dark fabric cap over the hair with side drapes framing the face.
-       const hijab=mat('hijab','#202d49',.96);
-       ball(avatar,hijab,0,2.48,-.12,.385,.29,.34,12);
-       box(avatar,hijab,0,2.66,-.105,.70,.16,.58);
-       box(avatar,hijab,-.305,2.22,-.005,.16,.55,.40);
-       box(avatar,hijab,.305,2.22,-.005,.16,.55,.40);
-       box(avatar,hijab,0,1.99,-.17,.62,.24,.24);
+       // Long-haired feminine avatar: flowing hair falls behind the shoulders and down both sides.
+       const longHair=mat('longHair','#182238',.94);
+       box(avatar,longHair,0,2.12,-.285,.68,1.12,.24);
+       box(avatar,longHair,-.31,2.02,.015,.16,1.05,.30,.06);
+       box(avatar,longHair,.31,2.02,.015,.16,1.05,.30,-.06);
+       box(avatar,longHair,0,2.52,-.015,.72,.20,.61);
+       // Small pink hairband and a soft pink clothing accent distinguish her silhouette.
+       box(avatar,mats.red,0,2.47,.285,.52,.055,.025);
        box(avatar,mats.red,0,1.55,.22,.42,.12,.035);
      }else{
        box(avatar,mats.blue,0,1.58,.23,.44,.12,.035);
