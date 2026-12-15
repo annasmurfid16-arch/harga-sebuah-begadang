@@ -61,17 +61,18 @@ function makeStudent(parent,x=0,y=0,z=0,scale=1){
   box(rightArm,limbMat,0,-.28,0,.25,.62,.28);
   box(rightArm,skin,0,-.64,.015,.25,.16,.27);
   // Square, slightly softened-looking head with hair and a readable face.
-  box(g,skin,0,2.22,.015,.66,.66,.58);
-  box(g,mats.hair,0,2.57,-.005,.69,.18,.61);
-  box(g,mats.hair,-.25,2.48,.18,.18,.18,.24);
-  box(g,mats.hair,.22,2.48,.18,.20,.18,.24);
-  box(g,mats.eye,-.14,2.25,.312,.075,.085,.035);
-  box(g,mats.eye,.14,2.25,.312,.075,.085,.035);
-  box(g,mats.skin,0,2.13,.32,.10,.07,.045);
-  box(g,mats.deep,0,2.02,.312,.18,.025,.025);
+  const head=group(g);head.position.set(0,1.83,0);
+  box(head,skin,0,.39,.015,.66,.66,.58);
+  box(head,mats.hair,0,.74,-.005,.69,.18,.61);
+  box(head,mats.hair,-.25,.65,.18,.18,.18,.24);
+  box(head,mats.hair,.22,.65,.18,.20,.18,.24);
+  box(head,mats.eye,-.14,.42,.312,.075,.085,.035);
+  box(head,mats.eye,.14,.42,.312,.075,.085,.035);
+  box(head,mats.skin,0,.30,.32,.10,.07,.045);
+  box(head,mats.deep,0,.19,.312,.18,.025,.025);
   // Hoodie hood visible behind the head.
   box(g,mats.deep,0,1.92,-.22,.48,.34,.12);
-  g.userData={leftArm,rightArm,leftLeg,rightLeg};
+  g.userData={leftArm,rightArm,leftLeg,rightLeg,head};
   return g;
 }
 let student,props=[],sceneIndex=0,playing=false,elapsed=0,last=performance.now(),audioCtx=null,muted=true;
@@ -471,6 +472,23 @@ function buildScene(i){
    box(trailing,silver,.02,.13,3.23,.48,.25,.055);
    ball(trailing,mats.red,-.13,.15,3.27,.10,.11,.035,10);
    box(trailing,mats.blue,.16,.15,3.27,.13,.13,.035);
+   // Four extra biological-debt weights fan out behind the main load, each on its own short chain.
+   const extraLoads=[[-1.12,.18,3.92],[-.38,.12,4.55],[.48,.12,4.55],[1.18,.18,3.92]];
+   extraLoads.forEach(([x,y,z],n)=>{
+     const start=new THREE.Vector3(.02,.12,3.20),end=new THREE.Vector3(x,y,z-.42),pts=[];
+     for(let j=0;j<9;j++)pts.push(start.clone().lerp(end,j/8).add(new THREE.Vector3(0,-Math.sin(j/8*Math.PI)*.12,0)));
+     pts.forEach((p,j)=>{
+       if(j===8)return;
+       const a=pts[j],b=pts[j+1],link=new THREE.Mesh(new THREE.TorusGeometry(.075,.024,7,10),j%2?silver:darkSilver);
+       link.position.copy(a.clone().add(b).multiplyScalar(.5));
+       link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.clone().sub(a).normalize());
+       link.rotateOnAxis(new THREE.Vector3(0,0,1),j%2?Math.PI/2:0);trailing.add(link);
+     });
+     box(trailing,darkSilver,x,y,z,.62,.42,.60,n%2?-.12:.12);
+     box(trailing,silver,x,y+.03,z+.31,.34,.22,.035);
+     ball(trailing,n%2?mats.blue:mats.red,x-.09,y+.04,z+.34,.075,.075,.035,10);
+     box(trailing,mats.gold,x+.10,y+.04,z+.34,.09,.045,.025);
+   });
    props.push({type:'restraint',o:restraint},{type:'trailingChain',o:trailing});
 
  }
@@ -484,27 +502,20 @@ function update(dt){
  const local=elapsed-scenes[idx].start;
  if(student){
    student.position.y=(idx===0?.34:.05)+Math.sin(elapsed*3.2)*.035;
-   student.rotation.y=idx===4?Math.PI:(idx===2?student.rotation.y:Math.sin(elapsed*.55)*.10);
+   student.rotation.y=idx===4?Math.PI:(idx===2?Math.PI+Math.sin(local*1.35)*.24:Math.sin(elapsed*.55)*.10);
    const gait=idx===0?Math.sin(elapsed*10):Math.sin(elapsed*2.2);
    const swing=idx===0?.72:.12;
    const u=student.userData;
+   if(idx===2&&u.head)u.head.rotation.y=Math.sin(local*2.15)*.58;
+   else if(u.head)u.head.rotation.y=0;
    if((idx===2||idx===4)&&u.leftArm){
-     // Brief confusion: one hand touches the head, then both hands resume rapid typing.
+     // Both hands remain on the keyboard while the avatar repeatedly glances left and right.
      const typing=Math.sin(elapsed*(idx===4?18:23));
-     const confusion=idx===2?((local%13)<3.2):false;
-     if(confusion){
-       u.leftArm.rotation.x=-2.05+Math.sin(elapsed*5)*.06;
-       u.leftArm.rotation.z=-.48;
-       u.rightArm.rotation.x=-1.02-typing*.10;
-       u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
-     }else{
-       u.leftArm.rotation.x=-1.02+typing*.10;
-       u.rightArm.rotation.x=-1.02-typing*.10;
-       u.leftArm.rotation.z=-.10+Math.sin(elapsed*17)*.035;
-       u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
-     }
-     student.rotation.x=idx===4?.025: .045+Math.sin(elapsed*2.2)*.012;
-   }else if(u.leftArm){
+     u.leftArm.rotation.x=-1.02+typing*.10;
+     u.rightArm.rotation.x=-1.02-typing*.10;
+     u.leftArm.rotation.z=-.10+Math.sin(elapsed*17)*.035;
+     u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
+     student.rotation.x=idx===4?.025:.045+Math.sin(elapsed*2.2)*.012;   }else if(u.leftArm){
      u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;
    }
  }
