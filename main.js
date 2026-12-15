@@ -366,6 +366,21 @@ function buildScene(i){
  }else{
    // Biological debt: tight restraints bind the avatar itself; nothing trails outside the frame.
    student=makeStudent(world,0,.05,.9,1);
+   // Turn the avatar fully away from the viewer so its attention is on the computer.
+   student.rotation.y=Math.PI;
+   // A workstation sits directly in front of the avatar, with the screen facing the avatar.
+   box(world,mats.wood,0,1.02,-.48,3.25,.16,1.45);
+   box(world,mats.deep,0,1.72,-1.12,1.62,1.12,.15);
+   box(world,mats.blue,0,1.72,-1.025,1.48,.98,.035);
+   box(world,mats.screen,0,1.72,-.995,1.34,.82,.018);
+   box(world,mats.white,0,1.72,-.978,1.18,.68,.012);
+   for(let k=0;k<5;k++)box(world,k%2?mats.blue:mats.red,-.43+k*.21,1.72,-.96,.13,.035,.012);
+   box(world,mats.deep,0,1.22,-1.12,.16,.38,.16);
+   box(world,mats.deep,0,1.08,-1.12,.72,.07,.40);
+   // Keyboard and mouse sit between the avatar's hands and the monitor.
+   box(world,mats.deep,0,1.12,-.32,1.02,.045,.34);
+   for(let k=0;k<4;k++)for(let n=0;n<10;n++)box(world,mats.white,-.43+n*.095,1.146,-.43+k*.075,.065,.012,.04);
+   ball(world,mats.deep,.72,1.14,-.32,.09,.06,.11,10);
    const silver=mat('silver','#c4ced9',.24,.92);
    const darkSilver=mat('darkSilver','#718094',.3,.86);
    const restraint=group(student);
@@ -447,18 +462,18 @@ function update(dt){
  const local=elapsed-scenes[idx].start;
  if(student){
    student.position.y=(idx===0?.34:.05)+Math.sin(elapsed*3.2)*.035;
-   student.rotation.y=Math.sin(elapsed*.55)*.10;
+   student.rotation.y=idx===4?Math.PI:(idx===2?student.rotation.y:Math.sin(elapsed*.55)*.10);
    const gait=idx===0?Math.sin(elapsed*10):Math.sin(elapsed*2.2);
    const swing=idx===0?.72:.12;
    const u=student.userData;
-   if(idx===2&&u.leftArm){
+   if((idx===2||idx===4)&&u.leftArm){
      // Fast alternating keystrokes; shoulders and torso lean toward the monitor.
-     const typing=Math.sin(elapsed*23);
+     const typing=Math.sin(elapsed*(idx===4?18:23));
      u.leftArm.rotation.x=-1.02+typing*.10;
      u.rightArm.rotation.x=-1.02-typing*.10;
      u.leftArm.rotation.z=-.10+Math.sin(elapsed*17)*.035;
      u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
-     student.rotation.x=.045+Math.sin(elapsed*2.2)*.012;
+     student.rotation.x=idx===4?.025: .045+Math.sin(elapsed*2.2)*.012;
    }else if(u.leftArm){
      u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;
    }
