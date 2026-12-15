@@ -189,35 +189,57 @@ function buildScene(i){
    box(world,mats.blue,-2.15,.35,-2.7,1.45,.22,2.25);
    box(world,mats.white,-2.15,.49,-3.35,1.25,.12,.62);
  }else if(i===2){
-   // Exhausted student: slumped posture, hand pressed to temple, dark under-eyes and sweat.
-   student=makeStudent(world,-.6,.05,.4,1.1);
-   student.rotation.z=.10;
+   // Student seen from behind, seated at a desk and typing furiously at a bright monitor.
+   student=makeStudent(world,0,.02,1.65,1.02);
+   student.rotation.y=Math.PI;
    const u=student.userData;
-   if(u.leftArm)u.leftArm.rotation.z=-2.05;
-   if(u.rightArm)u.rightArm.rotation.z=.42;
-   if(u.leftLeg)u.leftLeg.rotation.x=.10;
-   if(u.rightLeg)u.rightLeg.rotation.x=-.08;
-   // Dark eye-bags and drooping eyelids on the front of the square face.
-   box(student,mats.deep,-.145,2.34,.318,.14,.045,.025);
-   box(student,mats.deep,.145,2.34,.318,.14,.045,.025);
-   box(student,mats.deep,0,2.20,.329,.16,.025,.025);
-   // Sweat drops and dizziness orbit the head.
-   const sweat1=ico(world,mats.screen,.12,2.85,.72,.10);
-   const sweat2=ico(world,mats.screen,.35,2.58,.72,.065);
-   props.push({type:'sweat',o:sweat1,phase:0},{type:'sweat',o:sweat2,phase:1});
-   const dizzy=group(world);dizzy.position.set(-.6,3.05,.4);
-   for(let k=0;k<3;k++){
-     const a=k*Math.PI*2/3;
-     const star=ico(dizzy,mats.gold,Math.cos(a)*.48,Math.sin(a)*.16,0,.11);
-     star.scale.set(1,1.5,.5);
-   }
-   props.push({type:'dizzy',o:dizzy});
-   box(world,mats.wood,0,.8,-.4,3.6,.18,1.6);box(world,mats.deep,0,1.6,-1,1.55,1.3,.16);
-   box(world,mats.screen,0,1.6,-.89,1.28,1.02,.03);
-   const battery=box(world,mats.red,.2,2.95,.5,.45,.12,.12);props.push({type:'battery',o:battery});
-   for(let j=0;j<9;j++){let x=(Math.random()-.5)*5,y=.5+Math.random()*3,z=-1+Math.random()*2;let p=ico(world,mats.gold,x,y,z,.05);props.push({type:'spark',o:p,phase:Math.random()*6});}
-   for(let j=0;j<3;j++){let c=line(world,mats.red,[-1.1+j*.8,2.7,.5],[-.5+j*.8,2.2,.5],.035);props.push({type:'cable',o:c,phase:j});}
-   const sign=ico(world,mats.red,2.2,2.7,-.3,.4);props.push({type:'pulse',o:sign});
+   // Chair and seat: hips settle into the chair, knees bent under the desk.
+   const chair=group(world);chair.position.set(0,0,2.15);
+   box(chair,mats.deep,0,1.08,0,.82,.95,.20);
+   box(chair,mats.blue,0,.58,.12,.92,.16,.82);
+   cylinder(chair,mats.deep,0,.22,.12,.10,.10,.56,12);
+   for(let k=0;k<5;k++){const a=k*Math.PI*2/5;line(chair,mats.deep,[0,.06,.12],[Math.cos(a)*.48,.04,.12+Math.sin(a)*.48],.055);}
+   if(u.leftLeg)u.leftLeg.rotation.x=-1.08;
+   if(u.rightLeg)u.rightLeg.rotation.x=-1.08;
+   if(u.leftArm)u.leftArm.rotation.x=-1.02;
+   if(u.rightArm)u.rightArm.rotation.x=-1.02;
+   // Large desk and monitor directly in front of the avatar (negative Z).
+   box(world,mats.wood,0,1.02,-.05,4.2,.18,1.72);
+   box(world,mats.deep,0,.48,-.05,3.85,.88,1.48);
+   // Monitor faces the student; camera sees the back of the monitor above the desk.
+   box(world,mats.deep,0,2.02,-.92,1.82,1.22,.16);
+   box(world,mats.blue,0,2.02,-.815,1.66,1.06,.035);
+   box(world,mats.screen,0,2.02,-.785,1.52,.91,.025);
+   // Screen glow and a small progress dashboard.
+   box(world,mats.white,0,2.02,-.765,1.34,.73,.012);
+   for(let k=0;k<5;k++)box(world,k%2?mats.blue:mats.red,-.43+k*.20,2.0,-.75,.12,.035,.012);
+   box(world,mats.deep,0,1.34,-.91,.16,.42,.16);
+   box(world,mats.deep,0,1.14,-.91,.82,.08,.48);
+   // Keyboard and mouse where both hands reach.
+   const keyboard=box(world,mats.deep,0,1.125,-.02,1.18,.055,.42);
+   for(let k=0;k<5;k++)for(let n=0;n<12;n++)box(world,mats.white,-.51+n*.093,1.158,-.18+k*.075,.065,.012,.045);
+   ball(world,mats.deep,.88,1.14,-.02,.11,.075,.13,10);
+   // A mountain of assignments: books, folders, loose paper stacks and binders.
+   const paperStacks=[[-1.55,1.20,-.02],[-1.95,1.36,-.16],[1.55,1.19,-.08],[1.92,1.38,-.18],[-1.35,1.52,-.12],[1.36,1.55,-.16]];
+   paperStacks.forEach((p,j)=>{
+     const [x,y,z]=p;
+     for(let n=0;n<4+(j%3);n++)box(world,n%2?mats.white:mats.screen,x,y+n*.035,z,.72,.025,.55,(j%2)*.06);
+     box(world,j%2?mats.blue:mats.red,x,y+.18,z-.22,.76,.045,.58,(j%2)*.06);
+     for(let n=0;n<3;n++)box(world,mats.white,x+(n-1)*.12,y+.215,z-.22,.09,.012,.02);
+   });
+   // Extra loose pages, open notebook and a desk lamp make the workload unmistakable.
+   for(let j=0;j<7;j++)box(world,mats.white,-.35+j*.11,1.17,.48,.42,.018,.30,(j-3)*.025);
+   box(world,mats.white,.48,1.17,.43,.62,.025,.48,-.12);
+   line(world,mats.deep,[1.62,1.12,-.38],[1.62,2.1,-.38],.055);
+   line(world,mats.deep,[1.62,2.1,-.38],[1.28,2.25,-.38],.055);
+   const lamp=ball(world,mats.glow,1.28,2.23,-.38,.24,.10,.18,12);
+   const lampLight=new THREE.PointLight('#ffd99b',1.4,5);lampLight.position.set(1.28,2.25,-.38);world.add(lampLight);
+   // Small desk clock reinforces the late-night rush.
+   const clock=group(world);clock.position.set(-.05,1.28,.54);
+   cylinder(clock,mats.blue,0,0,0,.22,.22,.07,20);
+   line(clock,mats.deep,[0,0,.05],[0,.13,.05],.018);
+   line(clock,mats.deep,[0,0,.05],[.10,-.04,.05],.018);
+   props.push({type:'typing',o:student,phase:0},{type:'screenGlow',o:lamp,phase:0});
  }else if(i===3){
    // First-person driver POV: a winding mountain road at night, no visible avatar.
    scene.background=new THREE.Color('#030914');scene.fog=new THREE.Fog('#030914',9,34);
@@ -442,7 +464,17 @@ function update(dt){
    const gait=idx===0?Math.sin(elapsed*10):Math.sin(elapsed*2.2);
    const swing=idx===0?.72:.12;
    const u=student.userData;
-   if(u.leftArm){u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;}
+   if(idx===2&&u.leftArm){
+     // Fast alternating keystrokes; shoulders and torso lean toward the monitor.
+     const typing=Math.sin(elapsed*23);
+     u.leftArm.rotation.x=-1.02+typing*.10;
+     u.rightArm.rotation.x=-1.02-typing*.10;
+     u.leftArm.rotation.z=-.10+Math.sin(elapsed*17)*.035;
+     u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
+     student.rotation.x=.045+Math.sin(elapsed*2.2)*.012;
+   }else if(u.leftArm){
+     u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;
+   }
  }
  props.forEach(p=>{
   if(p.type==='clockHands'){p.o.rotation.y=elapsed*.22;const hour=p.o.children[0];if(hour)hour.rotation.y=0;}
