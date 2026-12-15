@@ -76,6 +76,7 @@ function makeStudent(parent,x=0,y=0,z=0,scale=1){
 }
 let student,props=[],sceneIndex=0,playing=false,elapsed=0,last=performance.now(),audioCtx=null,muted=true;
 const duration=170;
+let videoRecorder=null,videoChunks=[];
 const scenes=[
  {start:0,end:35,eyebrow:'01 • WAKTU YANG TERUS MENGEJAR',title:'TREADMILL DI ATAS<br>JARUM JAM',sub:'Seolah setiap detik adalah tenggat baru.',caption:'“Satu tugas lagi. Satu malam lagi.”'},
  {start:35,end:65,eyebrow:'02 • SEMUA MEMINTA PERHATIAN',title:'TANGAN GURITA &<br>LAYAR TERBELAH',sub:'Kuliah, kerja, pesan, dan hiburan tak pernah berhenti.',caption:'“Kalau berhenti sebentar, semuanya tertinggal.”'},
@@ -441,6 +442,34 @@ document.querySelector('#prev').addEventListener('click',()=>seekScene(Math.max(
 document.querySelector('#next').addEventListener('click',()=>seekScene(Math.min(4,sceneIndex+1)));
 document.querySelectorAll('.scene-item').forEach(b=>b.addEventListener('click',()=>seekScene(Number(b.dataset.scene))));
 document.querySelector('#mute').addEventListener('click',()=>{muted=!muted;document.querySelector('#mute').textContent=muted?'♫':'♪';});
+document.querySelector('#downloadVideo').addEventListener('click',()=>{
+ const button=document.querySelector('#downloadVideo');
+ if(!('MediaRecorder' in window)||!canvas.captureStream){alert('Browser ini belum mendukung perekaman video. Coba gunakan Chrome atau Edge terbaru.');return;}
+ if(videoRecorder&&videoRecorder.state==='recording')return;
+ const mimeTypes=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mimeType){alert('Format rekaman video tidak didukung browser ini.');return;}
+ try{
+  videoChunks=[];
+  const stream=canvas.captureStream(30);
+  videoRecorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8000000});
+  videoRecorder.ondataavailable=e=>{if(e.data&&e.data.size)videoChunks.push(e.data);};
+  videoRecorder.onstop=()=>{
+   const blob=new Blob(videoChunks,{type:mimeType});
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');link.href=url;link.download='harga-sebuah-begadang.webm';
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   stream.getTracks().forEach(track=>track.stop());
+   button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';
+   videoRecorder=null;videoChunks=[];
+  };
+  videoRecorder.start(1000);
+  button.disabled=true;button.innerHTML='● <span>Merekam 02:50...</span>';
+  elapsed=0;sceneIndex=-1;document.querySelector('#centerMessage').style.opacity=0;
+  update(0);start();
+ }catch(err){console.error(err);alert('Gagal memulai perekaman video di browser ini.');button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';}
+});
 window.addEventListener('keydown',e=>{if(e.key==='ArrowRight')seekScene(Math.min(4,sceneIndex+1));if(e.key==='ArrowLeft')seekScene(Math.max(0,sceneIndex-1));if(e.key.toLowerCase()==='m')document.querySelector('#mute').click();if(e.code==='Space'){e.preventDefault();playing?pause():start();}});
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){elapsed+=dt;if(elapsed>=duration){elapsed=duration;pause();document.querySelector('#centerMessage').style.opacity=1;document.querySelector('#centerMessage').innerHTML='TIDUR BUKAN<br>KELEMAHAN';}update(dt);}renderer.render(scene,camera);requestAnimationFrame(loop);}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){elapsed+=dt;if(elapsed>=duration){elapsed=duration;pause();if(videoRecorder&&videoRecorder.state==='recording'){videoRecorder.stop();}document.querySelector('#centerMessage').style.opacity=1;document.querySelector('#centerMessage').innerHTML='TIDUR BUKAN<br>KELEMAHAN';}update(dt);}renderer.render(scene,camera);requestAnimationFrame(loop);}
 buildScene(0);setCopy(0);requestAnimationFrame(loop);
