@@ -364,91 +364,78 @@ function buildScene(i){
    const blink=box(world,mats.deep,0,1.65,0,7.5,3.5,.15);blink.material=new THREE.MeshBasicMaterial({color:'#02040a',transparent:true,opacity:1});blink.visible=false;props.push({type:'blink',o:blink});
    props.push({type:'roadCamera',o:wheel});
  }else{
-   // Biological debt: the same student is physically restrained by a heavy silver chain.
+   // Biological debt: tight restraints bind the avatar itself; nothing trails outside the frame.
    student=makeStudent(world,0,.05,.9,1);
-   student.rotation.x=.06;
-   const silver=mat('silver','#b9c4d2',.28,.88);
-   const darkSilver=mat('darkSilver','#657487',.34,.82);
-   // Heavy iron collar and waist shackle visibly bind the avatar.
-   const collar=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,10,28),silver);
-   collar.position.set(0,1.52,1.08);collar.rotation.x=Math.PI/2;world.add(collar);
-   const waist=new THREE.Mesh(new THREE.TorusGeometry(.48,.085,10,28),darkSilver);
-   waist.position.set(0,1.12,1.10);waist.rotation.x=Math.PI/2;world.add(waist);
-   // Chain starts at the back of the waist, drops to the floor, then trails far behind.
-   const chain=group(world);chain.position.set(0,0,0);
-   const pts=[];
-   for(let j=0;j<34;j++){
-     const t=j/33;
-     pts.push(new THREE.Vector3(.05+Math.sin(t*7.5)*(.18+t*.5),.18+Math.max(0,1-t*2.4)*.72,-.05-t*5.9));
-   }
-   const linkGeo=new THREE.TorusGeometry(.145,.047,8,12);
-   pts.forEach((p,j)=>{
-     const link=new THREE.Mesh(linkGeo,j%2?silver:darkSilver);
-     link.position.copy(p);
-     const tangent=(pts[Math.min(j+1,pts.length-1)].clone().sub(pts[Math.max(0,j-1)])).normalize();
-     link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
-     link.rotateOnAxis(new THREE.Vector3(0,0,1),j%2?Math.PI/2:0);
-     link.castShadow=true;chain.add(link);
-   });
-   // Six heavy chained weights embody the health risks shown in the supplied infographic.
-   const burdens=group(world);world.add(burdens);
-   const positions=[
-     [-1.75,.52,-2.05], [1.72,.48,-2.85], [-1.85,.42,-4.15],
-     [1.72,.48,-4.75], [-1.48,.48,-6.0], [1.45,.55,-6.65]
-   ];
-   const addWeight=(x,y,z)=>{
-     const base=box(burdens,darkSilver,x,y,z,.76,.16,.66);
-     base.material=darkSilver;
-     const ring=new THREE.Mesh(new THREE.TorusGeometry(.27,.055,8,18),silver);
-     ring.position.set(x,y+.22,z);burdens.add(ring);
-     return {base,ring};
-   };
-   // Heart and branching vessels: heart disease / stroke.
-   let w=addWeight(...positions[0]);
-   ball(burdens,mats.red,positions[0][0],positions[0][1]+.48,positions[0][2],.22,.25,.16,12);
-   ball(burdens,mats.red,positions[0][0]-.12,positions[0][1]+.65,positions[0][2],.13,.19,.12,10);
-   line(burdens,mats.red,[positions[0][0],positions[0][1]+.65,positions[0][2]],[positions[0][0]+.12,positions[0][1]+.9,positions[0][2]],.045);
-   // Blood pressure monitor and cuff.
-   w=addWeight(...positions[1]);
-   box(burdens,mats.blue,positions[1][0],positions[1][1]+.48,positions[1][2],.34,.38,.14);
-   box(burdens,mats.screen,positions[1][0],positions[1][1]+.51,positions[1][2]+.08,.22,.18,.025);
-   cylinder(burdens,silver,positions[1][0]+.29,positions[1][1]+.43,positions[1][2],.08,.08,.18,12);
-   // Blood drop and glucose meter: type 2 diabetes.
-   w=addWeight(...positions[2]);
-   ico(burdens,mats.red,positions[2][0]-.12,positions[2][1]+.57,positions[2][2],.24);
-   box(burdens,mats.blue,positions[2][0]+.19,positions[2][1]+.48,positions[2][2],.25,.34,.12);
-   box(burdens,mats.screen,positions[2][0]+.19,positions[2][1]+.53,positions[2][2]+.07,.15,.12,.02);
-   // Bathroom scale: obesity / metabolic disruption.
-   w=addWeight(...positions[3]);
-   box(burdens,mats.blue,positions[3][0],positions[3][1]+.52,positions[3][2],.48,.12,.42);
-   box(burdens,mats.white,positions[3][0],positions[3][1]+.60,positions[3][2]+.08,.24,.035,.08);
-   // Storm cloud and anxious face: depression and anxiety.
-   w=addWeight(...positions[4]);
-   ball(burdens,mats.deep,positions[4][0],positions[4][1]+.69,positions[4][2],.22,.16,.18,12);
-   ball(burdens,mats.deep,positions[4][0]-.16,positions[4][1]+.65,positions[4][2],.14,.12,.14,10);
-   ball(burdens,mats.deep,positions[4][0]+.16,positions[4][1]+.65,positions[4][2],.14,.12,.14,10);
-   line(burdens,mats.gold,[positions[4][0]-.08,positions[4][1]+.46,positions[4][2]+.17],[positions[4][0]+.08,positions[4][1]+.35,positions[4][2]+.17],.035);
-   // Protective shield with a small virus motif: weakened immunity.
-   w=addWeight(...positions[5]);
-   const shield=ico(burdens,mats.blue,positions[5][0],positions[5][1]+.57,positions[5][2],.30);
-   shield.scale.set(.8,1.05,.22);
-   ico(burdens,mats.gold,positions[5][0],positions[5][1]+.58,positions[5][2]+.19,.12);
-   // Chain tail continues beyond the last burden to show the weight following the student.
-   for(let j=0;j<6;j++){
-     const [x,y,z]=positions[j];
-     // Short linked branches physically connect each chained burden to the main drag chain.
-     const start=new THREE.Vector3(Math.sin(((-z)/6.7)*7.5)*(.18+(-z/6.7)*.5),.18,-z+.35);
-     const end=new THREE.Vector3(x,y+.12,z-.38);
-     for(let k=0;k<8;k++){
-       const t=(k+.5)/8;
-       const link=new THREE.Mesh(linkGeo,k%2?silver:darkSilver);
-       link.position.copy(start.clone().lerp(end,t));
-       link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),end.clone().sub(start).normalize());
-       link.rotateOnAxis(new THREE.Vector3(0,0,1),k%2?Math.PI/2:0);
-       burdens.add(link);
+   const silver=mat('silver','#c4ced9',.24,.92);
+   const darkSilver=mat('darkSilver','#718094',.3,.86);
+   const restraint=group(student);
+   const linkGeo=new THREE.TorusGeometry(.105,.034,8,12);
+   const addLoop=(rx,rz,y,phase=0)=>{
+     const count=34,pts=[];
+     for(let j=0;j<count;j++){
+       const a=j/count*Math.PI*2;
+       pts.push(new THREE.Vector3(Math.cos(a)*rx,y+Math.sin(a*2+phase)*.025,Math.sin(a)*rz));
      }
-   }
-   props.push({type:'chain',o:chain},{type:'burdens',o:burdens});
+     pts.forEach((p,j)=>{
+       const link=new THREE.Mesh(linkGeo,j%2?silver:darkSilver);
+       link.position.copy(p);
+       const tangent=pts[(j+1)%count].clone().sub(pts[(j+count-1)%count]).normalize();
+       link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+       link.rotateOnAxis(new THREE.Vector3(0,0,1),j%2?Math.PI/2:0);
+       link.castShadow=true;restraint.add(link);
+     });
+   };
+   // Two tight rings wrap around chest and waist, hugging the avatar's silhouette.
+   addLoop(.48,.285,1.48,0);
+   addLoop(.49,.29,1.12,.4);
+   // Cross restraints pin the torso from shoulder to opposite waist.
+   const addStrap=(a,b)=>{
+     const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=B.clone().sub(A);
+     const steps=15;
+     for(let j=0;j<steps;j++){
+       const t=(j+.5)/steps;
+       const link=new THREE.Mesh(linkGeo,j%2?silver:darkSilver);
+       link.position.copy(A.clone().lerp(B,t));
+       link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),delta.clone().normalize());
+       link.rotateOnAxis(new THREE.Vector3(0,0,1),j%2?Math.PI/2:0);
+       restraint.add(link);
+     }
+   };
+   addStrap([-.34,1.72,.24],[.34,1.02,.25]);
+   addStrap([.34,1.72,.24],[-.34,1.02,.25]);
+   // Wrist and ankle shackles make the restraint read as a full-body binding.
+   const cuff=(x,y,z,rx,rz)=>{
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(.13,.045,8,18),silver);
+     ring.position.set(x,y,z);ring.scale.set(rx/.13,1,rz/.13);restraint.add(ring);
+   };
+   cuff(-.49,1.08,.02,.14,.13);cuff(.49,1.08,.02,.14,.13);
+   cuff(-.19,.82,.02,.13,.12);cuff(.19,.82,.02,.13,.12);
+   // A compact central padlock anchors the chains to the avatar's chest.
+   box(restraint,darkSilver,0,1.39,.315,.24,.25,.09);
+   const lockLoop=new THREE.Mesh(new THREE.TorusGeometry(.075,.025,8,16),silver);
+   lockLoop.position.set(0,1.53,.33);restraint.add(lockLoop);
+   box(restraint,mats.gold,0,1.38,.367,.045,.065,.018);
+   // Six small health-risk emblems sit directly on the restraints, close to the body.
+   const tag=(x,y,z,color)=>{
+     const plate=box(restraint,darkSilver,x,y,z,.22,.19,.055);
+     const rim=new THREE.Mesh(new THREE.TorusGeometry(.095,.018,6,14),silver);
+     rim.position.set(x,y,z+.035);restraint.add(rim);
+     return plate;
+   };
+   // Heart / stroke.
+   tag(-.30,1.58,.305);ball(restraint,mats.red,-.30,1.59,.35,.065,.075,.035,10);
+   // High blood pressure.
+   tag(.30,1.58,.305);box(restraint,mats.screen,.30,1.60,.35,.10,.07,.025);
+   // Type 2 diabetes.
+   tag(-.30,1.30,.32);ico(restraint,mats.red,-.30,1.31,.36,.075);
+   // Obesity / metabolism.
+   tag(.30,1.30,.32);box(restraint,mats.blue,.30,1.31,.36,.12,.045,.025);
+   // Depression and anxiety.
+   tag(-.30,1.03,.29);ball(restraint,mats.deep,-.30,1.04,.33,.07,.07,.035,10);
+   // Lowered immunity.
+   tag(.30,1.03,.29);ico(restraint,mats.blue,.30,1.04,.34,.08);
+   props.push({type:'restraint',o:restraint});
+
  }
 }
 function resize(){const w=player.clientWidth,h=player.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
