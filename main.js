@@ -656,22 +656,24 @@ document.querySelector('#prev').addEventListener('click',()=>seekScene(Math.max(
 document.querySelector('#next').addEventListener('click',()=>seekScene(Math.min(5,sceneIndex+1)));
 document.querySelectorAll('.scene-item').forEach(b=>b.addEventListener('click',()=>seekScene(Number(b.dataset.scene))));
 document.querySelector('#mute').addEventListener('click',()=>{muted=!muted;document.querySelector('#mute').textContent=muted?'♫':'♪';});
-let pendingVideoUrl=null;
+let pendingVideoUrl=null,pendingVideoType=null;
 document.querySelector('#downloadVideo').addEventListener('click',()=>{
  const button=document.querySelector('#downloadVideo');
  // The second, direct user click saves the completed recording. This avoids browsers blocking a delayed auto-download.
  if(pendingVideoUrl){
-  const link=document.createElement('a');link.href=pendingVideoUrl;link.download='harga-sebuah-begadang-1080x1920.webm';
+  const isMp4=pendingVideoType==='video/mp4';
+  const link=document.createElement('a');link.href=pendingVideoUrl;link.download=isMp4?'harga-sebuah-begadang-1080x1920.mp4':'harga-sebuah-begadang-1080x1920.webm';
   document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(pendingVideoUrl),60000);pendingVideoUrl=null;
-  button.innerHTML='⬇ <span>Unduh Video</span>';
+  setTimeout(()=>URL.revokeObjectURL(pendingVideoUrl),60000);pendingVideoUrl=null;pendingVideoType=null;
+  button.innerHTML='⬇ <span>Unduh Video MP4</span>';
   return;
  }
  if(videoRecorder&&videoRecorder.state==='recording')return;
  if(!('MediaRecorder' in window)||!canvas.captureStream){alert('Browser ini belum mendukung perekaman video. Coba gunakan Chrome atau Edge terbaru.');return;}
- const mimeTypes=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ // Prefer native H.264 MP4 recording. Do not disguise a WebM file with an .mp4 extension.
+ const mimeTypes=['video/mp4;codecs=avc1.42E01E','video/mp4'];
  const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
- if(!mimeType){alert('Format rekaman video tidak didukung browser ini.');return;}
+ if(!mimeType){alert('Browser ini belum mendukung ekspor MP4 langsung. Coba Safari versi terbaru, atau gunakan konversi MP4 setelah rekaman.');return;}
  try{
   videoChunks=[];
   // Render at a fixed 1080x1920 canvas while keeping the on-page preview size unchanged.
@@ -683,7 +685,7 @@ document.querySelector('#downloadVideo').addEventListener('click',()=>{
    recordingVertical=false;resize();
    console.error('Video recording error:',e.error||e);
    stream.getTracks().forEach(track=>track.stop());
-   videoRecorder=null;button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';
+   videoRecorder=null;button.disabled=false;button.innerHTML='⬇ <span>Unduh Video MP4</span>';
    alert('Perekaman gagal. Coba muat ulang halaman dan gunakan Chrome atau Edge terbaru.');
   };
   videoRecorder.onstop=()=>{
@@ -692,14 +694,14 @@ document.querySelector('#downloadVideo').addEventListener('click',()=>{
    stream.getTracks().forEach(track=>track.stop());
    videoRecorder=null;videoChunks=[];
    if(!blob.size){button.disabled=false;button.innerHTML='⬇ <span>Unduh Video</span>';alert('File video kosong. Coba rekam ulang.');return;}
-   pendingVideoUrl=URL.createObjectURL(blob);
+   pendingVideoUrl=URL.createObjectURL(blob);pendingVideoType=blob.type.startsWith('video/mp4')?'video/mp4':'video/webm';
    const sizeMB=(blob.size/1024/1024).toFixed(1);
-   button.disabled=false;button.innerHTML='⬇ <span>Simpan Video ('+sizeMB+' MB)</span>';
+   button.disabled=false;button.innerHTML='⬇ <span>Simpan MP4 ('+sizeMB+' MB)</span>';
    document.querySelector('#centerMessage').style.opacity=0;
   };
-  // Keep one continuous WebM recording. Timesliced chunks can reset timestamps when concatenated, causing playback to stop or freeze mid-video.
+  // Keep one continuous MP4 recording so the final file has a single uninterrupted timeline.
   videoRecorder.start();
-  button.disabled=true;button.innerHTML='● <span>Merekam 02:50...</span>';
+  button.disabled=true;button.innerHTML='● <span>Merekam MP4 02:50...</span>';
   elapsed=0;sceneIndex=-1;document.querySelector('#centerMessage').style.opacity=0;
   update(0);start();
  }catch(err){
