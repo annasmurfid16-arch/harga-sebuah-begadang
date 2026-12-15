@@ -479,7 +479,8 @@ document.querySelector('#downloadVideo').addEventListener('click',()=>{
    button.disabled=false;button.innerHTML='⬇ <span>Simpan Video ('+sizeMB+' MB)</span>';
    document.querySelector('#centerMessage').style.opacity=0;
   };
-  videoRecorder.start(1000);
+  // Keep one continuous WebM recording. Timesliced chunks can reset timestamps when concatenated, causing playback to stop or freeze mid-video.
+  videoRecorder.start();
   button.disabled=true;button.innerHTML='● <span>Merekam 02:50...</span>';
   elapsed=0;sceneIndex=-1;document.querySelector('#centerMessage').style.opacity=0;
   update(0);start();
