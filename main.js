@@ -449,7 +449,29 @@ function buildScene(i){
    tag(-.30,1.03,.29);ball(restraint,mats.deep,-.30,1.04,.33,.07,.07,.035,10);
    // Lowered immunity.
    tag(.30,1.03,.29);ico(restraint,mats.blue,.30,1.04,.34,.08);
-   props.push({type:'restraint',o:restraint});
+   // Chain extends behind the avatar to a compact, heavy biological-debt weight.
+   const trailing=group(world);
+   const chainPath=[];
+   for(let j=0;j<25;j++){
+     const t=j/24;
+     chainPath.push(new THREE.Vector3(.02+Math.sin(t*4)*.12,.82-t*.68,.48+t*2.25));
+   }
+   const trailGeo=new THREE.TorusGeometry(.105,.034,8,12);
+   chainPath.forEach((p,j)=>{
+     const link=new THREE.Mesh(trailGeo,j%2?silver:darkSilver);
+     link.position.copy(p);
+     const tangent=chainPath[Math.min(j+1,24)].clone().sub(chainPath[Math.max(0,j-1)]).normalize();
+     link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+     link.rotateOnAxis(new THREE.Vector3(0,0,1),j%2?Math.PI/2:0);
+     link.castShadow=true;trailing.add(link);
+   });
+   box(trailing,darkSilver,.02,.12,2.82,.95,.48,.78);
+   const weightRim=new THREE.Mesh(new THREE.TorusGeometry(.25,.055,8,18),silver);
+   weightRim.position.set(.02,.39,2.82);trailing.add(weightRim);
+   box(trailing,silver,.02,.13,3.23,.48,.25,.055);
+   ball(trailing,mats.red,-.13,.15,3.27,.10,.11,.035,10);
+   box(trailing,mats.blue,.16,.15,3.27,.13,.13,.035);
+   props.push({type:'restraint',o:restraint},{type:'trailingChain',o:trailing});
 
  }
 }
@@ -467,12 +489,20 @@ function update(dt){
    const swing=idx===0?.72:.12;
    const u=student.userData;
    if((idx===2||idx===4)&&u.leftArm){
-     // Fast alternating keystrokes; shoulders and torso lean toward the monitor.
+     // Brief confusion: one hand touches the head, then both hands resume rapid typing.
      const typing=Math.sin(elapsed*(idx===4?18:23));
-     u.leftArm.rotation.x=-1.02+typing*.10;
-     u.rightArm.rotation.x=-1.02-typing*.10;
-     u.leftArm.rotation.z=-.10+Math.sin(elapsed*17)*.035;
-     u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
+     const confusion=idx===2?((local%13)<3.2):false;
+     if(confusion){
+       u.leftArm.rotation.x=-2.05+Math.sin(elapsed*5)*.06;
+       u.leftArm.rotation.z=-.48;
+       u.rightArm.rotation.x=-1.02-typing*.10;
+       u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
+     }else{
+       u.leftArm.rotation.x=-1.02+typing*.10;
+       u.rightArm.rotation.x=-1.02-typing*.10;
+       u.leftArm.rotation.z=-.10+Math.sin(elapsed*17)*.035;
+       u.rightArm.rotation.z=.10+Math.sin(elapsed*17+1)*.035;
+     }
      student.rotation.x=idx===4?.025: .045+Math.sin(elapsed*2.2)*.012;
    }else if(u.leftArm){
      u.leftArm.rotation.x=gait*swing;u.rightArm.rotation.x=-gait*swing;u.leftLeg.rotation.x=-gait*swing;u.rightLeg.rotation.x=gait*swing;
