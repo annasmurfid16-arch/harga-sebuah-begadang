@@ -414,8 +414,17 @@ function buildScene(i){
    // Chain tail continues beyond the last burden to show the weight following the student.
    for(let j=0;j<6;j++){
      const [x,y,z]=positions[j];
-     const tail=new THREE.Mesh(linkGeo,silver);
-     tail.position.set(x*.72,y+.12,z-.38);tail.rotation.x=Math.PI/2;tail.rotation.z=j*.3;burdens.add(tail);
+     // Short linked branches physically connect each chained burden to the main drag chain.
+     const start=new THREE.Vector3(Math.sin(((-z)/6.7)*7.5)*(.18+(-z/6.7)*.5),.18,-z+.35);
+     const end=new THREE.Vector3(x,y+.12,z-.38);
+     for(let k=0;k<8;k++){
+       const t=(k+.5)/8;
+       const link=new THREE.Mesh(linkGeo,k%2?silver:darkSilver);
+       link.position.copy(start.clone().lerp(end,t));
+       link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),end.clone().sub(start).normalize());
+       link.rotateOnAxis(new THREE.Vector3(0,0,1),k%2?Math.PI/2:0);
+       burdens.add(link);
+     }
    }
    props.push({type:'chain',o:chain},{type:'burdens',o:burdens});
  }
