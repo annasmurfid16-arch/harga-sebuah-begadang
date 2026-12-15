@@ -85,7 +85,7 @@ const scenes=[
  {start:65,end:100,eyebrow:'03 • TUBUH DALAM MODE PAKSA',title:'MODE<br>OVERCLOCK',sub:'Energi terasa ada, padahal cadangan makin tipis.',caption:'“Aku masih kuat.” Tubuhnya berkata lain.'},
  {start:100,end:130,eyebrow:'04 • SAAT KESADARAN TERPUTUS',title:'KEDIPAN<br>HITAM',sub:'Microsleep dapat muncul tanpa disadari.',caption:'“Cuma merem sebentar…”'},
  {start:130,end:158,eyebrow:'05 • TUBUH MENAGIH KEMBALI',title:'UTANG<br>BIOLOGIS',sub:'Istirahat bukan hadiah. Ia kebutuhan.',caption:'Produktivitas seharusnya tidak meminta kita mengorbankan kesehatan.'},
- {start:158,end:170,eyebrow:'06 • DATA GANGGUAN TIDUR',title:'SIAPA YANG<br>LEBIH TERDAMPAK?',sub:'Perbandingan responden perempuan dan laki-laki.',caption:'Gangguan tidur dilaporkan oleh 49,6% perempuan dan 54,9% laki-laki.'}
+ {start:158,end:170,eyebrow:'06 • DATA GANGGUAN TIDUR',title:'SIAPA YANG<br>LEBIH TERDAMPAK?',sub:'Survei daring terhadap 1.212 responden di Indonesia.',caption:'49,6% perempuan dan 54,9% laki-laki melaporkan sulit tidur atau sering mengalami gangguan tidur.'}
 ];
 function setCopy(i){const s=scenes[i];document.querySelector('#chapter').textContent=String(i+1).padStart(2,'0')+' / 06';document.querySelector('#eyebrow').textContent=s.eyebrow;document.querySelector('#sceneTitle').innerHTML=s.title;document.querySelector('#sceneSubtitle').textContent=s.sub;document.querySelector('#caption').textContent=s.caption;document.querySelectorAll('.scene-item').forEach((b,j)=>b.classList.toggle('active',i===j));}
 function buildScene(i){
