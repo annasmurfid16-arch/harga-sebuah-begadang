@@ -84,9 +84,10 @@ const scenes=[
  {start:35,end:65,eyebrow:'02 • SEMUA MEMINTA PERHATIAN',title:'TANGAN GURITA &<br>LAYAR TERBELAH',sub:'Kuliah, kerja, pesan, dan hiburan tak pernah berhenti.',caption:'“Kalau berhenti sebentar, semuanya tertinggal.”'},
  {start:65,end:100,eyebrow:'03 • TUBUH DALAM MODE PAKSA',title:'MODE<br>OVERCLOCK',sub:'Energi terasa ada, padahal cadangan makin tipis.',caption:'“Aku masih kuat.” Tubuhnya berkata lain.'},
  {start:100,end:130,eyebrow:'04 • SAAT KESADARAN TERPUTUS',title:'KEDIPAN<br>HITAM',sub:'Microsleep dapat muncul tanpa disadari.',caption:'“Cuma merem sebentar…”'},
- {start:130,end:170,eyebrow:'05 • TUBUH MENAGIH KEMBALI',title:'UTANG<br>BIOLOGIS',sub:'Istirahat bukan hadiah. Ia kebutuhan.',caption:'Produktivitas seharusnya tidak meminta kita mengorbankan kesehatan.'}
+ {start:130,end:158,eyebrow:'05 • TUBUH MENAGIH KEMBALI',title:'UTANG<br>BIOLOGIS',sub:'Istirahat bukan hadiah. Ia kebutuhan.',caption:'Produktivitas seharusnya tidak meminta kita mengorbankan kesehatan.'},
+ {start:158,end:170,eyebrow:'06 • DATA GANGGUAN TIDUR',title:'SIAPA YANG<br>LEBIH TERDAMPAK?',sub:'Perbandingan responden perempuan dan laki-laki.',caption:'Gangguan tidur dilaporkan oleh 49,6% perempuan dan 54,9% laki-laki.'}
 ];
-function setCopy(i){const s=scenes[i];document.querySelector('#chapter').textContent=String(i+1).padStart(2,'0')+' / 05';document.querySelector('#eyebrow').textContent=s.eyebrow;document.querySelector('#sceneTitle').innerHTML=s.title;document.querySelector('#sceneSubtitle').textContent=s.sub;document.querySelector('#caption').textContent=s.caption;document.querySelectorAll('.scene-item').forEach((b,j)=>b.classList.toggle('active',i===j));}
+function setCopy(i){const s=scenes[i];document.querySelector('#chapter').textContent=String(i+1).padStart(2,'0')+' / 06';document.querySelector('#eyebrow').textContent=s.eyebrow;document.querySelector('#sceneTitle').innerHTML=s.title;document.querySelector('#sceneSubtitle').textContent=s.sub;document.querySelector('#caption').textContent=s.caption;document.querySelectorAll('.scene-item').forEach((b,j)=>b.classList.toggle('active',i===j));}
 function buildScene(i){
  clear();props=[];ground(i===3?'#172538':'#18283b');
  const horizon=box(world,mats.deep,0,3,-9,24,7,.5);horizon.material=mats.navy;
@@ -365,7 +366,7 @@ function buildScene(i){
    const headGlow=new THREE.PointLight('#f5dca7',2.0,13);headGlow.position.set(0,1.1,3.6);world.add(headGlow);
    const blink=box(world,mats.deep,0,1.65,0,7.5,3.5,.15);blink.material=new THREE.MeshBasicMaterial({color:'#02040a',transparent:true,opacity:1});blink.visible=false;props.push({type:'blink',o:blink});
    props.push({type:'roadCamera',o:wheel});
- }else{
+ }else if(i===4){
    // Biological debt: tight restraints bind the avatar itself; nothing trails outside the frame.
    student=makeStudent(world,0,.05,.9,1);
    // Turn the avatar fully away from the viewer so its attention is on the computer.
@@ -491,13 +492,55 @@ function buildScene(i){
      box(trailing,mats.gold,x+.10,y+.04,z+.34,.09,.045,.025);
    });
    props.push({type:'restraint',o:restraint},{type:'trailingChain',o:trailing});
-
+ }else{
+   // Scene 6: two block avatars stand on their respective bars in a clean 3D comparison chart.
+   ground('#17223a');
+   const floor=box(world,mats.deep,0,-.12,-.2,8,.18,3.8);
+   const axisMat=new THREE.MeshStandardMaterial({color:'#dce5f4',roughness:.6});
+   box(world,axisMat,0,.02,-.45,5.4,.045,.07);
+   const addText=(text,x,y,z,size,color)=>{
+     const cv=document.createElement('canvas');cv.width=512;cv.height=160;
+     const ctx=cv.getContext('2d');ctx.clearRect(0,0,512,160);
+     ctx.font='900 92px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,256,82);
+     const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size*.31),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+     mesh.position.set(x,y,z);world.add(mesh);
+   };
+   const addPill=(text,x,z,color)=>{
+     const plate=box(world,color,x,.16,z,1.55,.34,.10);
+     addText(text,x,.17,z+.061,.92,'#17223a');
+   };
+   const bars=[{x:-1.35,h:1.92,color:mats.red,pct:'49,6%',label:'PEREMPUAN'},{x:1.35,h:2.13,color:mats.blue,pct:'54,9%',label:'LAKI-LAKI'}];
+   bars.forEach((b,j)=>{
+     box(world,b.color,b.x,b.h/2,-.35,1.55,b.h,.92);
+     // A slim highlight edge gives each bar a polished infographic finish.
+     box(world,j===0?mats.white:mats.screen,b.x-.70,b.h/2,-.35,.045,b.h,.94);
+     addPill(b.label,b.x,.38,j===0?mats.white:mats.white);
+     addText(b.pct,b.x,b.h+3.05,.75,1.48,j===0?'#f39bb8':'#83b5f2');
+     const avatar=makeStudent(world,b.x,b.h,.15,.78);
+     avatar.rotation.y=0;
+     if(j===0){
+       // Longer side locks and a soft hair band distinguish the female avatar.
+       box(avatar,mats.hair,-.29,2.18,.02,.12,.55,.42);
+       box(avatar,mats.hair,.29,2.18,.02,.12,.55,.42);
+       box(avatar,mats.red,0,1.55,.22,.42,.12,.035);
+     }else{
+       box(avatar,mats.blue,0,1.58,.23,.44,.12,.035);
+     }
+     props.push({type:'chartAvatar',o:avatar,phase:j});
+   });
+   // Subtle chart grid and vertical axis keep the comparison legible without crowding the scene.
+   for(let y=0;y<=3;y++)box(world,mats.blue,0,.12+y*.72,-.92,5.2,.012,.018);
+   box(world,axisMat,-2.75,1.35,-.92,.045,2.7,.045);
+   const source=group(world);source.position.set(0,.03,-.95);
+   addText('SURVEI KIC • APRIL–MEI 2025',0,-.02,-.90,1.95,'#dce5f4');
+   props.push({type:'chartSource',o:source});
  }
 }
 function resize(){const w=player.clientWidth,h=player.clientHeight;if(recordingVertical)renderer.setPixelRatio(1080/w);else renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(player);resize();
 function fmt(t){let s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
-function sceneAt(t){return scenes.findIndex(s=>t>=s.start&&t<s.end)|| (t>=130?4:0);}
+function sceneAt(t){const found=scenes.findIndex(s=>t>=s.start&&t<s.end);return found>=0?found:(t>=158?5:0);}
 function update(dt){
  const idx=sceneAt(elapsed);if(idx!==sceneIndex){sceneIndex=idx;buildScene(idx);setCopy(idx);}
  const local=elapsed-scenes[idx].start;
@@ -572,6 +615,7 @@ function update(dt){
   if(p.type==='receipt')p.o.scale.y=1+Math.min(1,local/40)*.65;
   if(p.type==='debt')p.o.position.y=1.6-p.phase*.3+Math.sin(elapsed*2+p.phase)*.04;
   if(p.type==='heart')p.o.scale.x=.08+Math.abs(Math.sin(elapsed*5+p.phase))*.15;
+  if(p.type==='chartAvatar')p.o.position.y+=Math.sin(elapsed*2+p.phase)*.012;
  });
  // Microsleep blackout beat: two short eyelid-like black intervals.
  let flash=document.querySelector('#flash');let black=(idx===3&&((local>8&&local<10)||(local>17&&local<18.2)));flash.style.opacity=black?1:0;flash.style.background='#02050b';
@@ -585,6 +629,8 @@ function update(dt){
    camera.lookAt(1.0+sway+drift*5.1,1.45,-2.5);
    // Roll the whole driver's view as the car fishtails toward the cliff edge.
    camera.rotateZ(-drift*.24+Math.sin(elapsed*4.5)*.018);
+ }else if(idx===5){
+   camera.position.set(0,3.75,14.2);camera.lookAt(0,2.55,-.15);
  }else{
    camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2);
    camera.position.y=3.1+Math.sin(elapsed*.45)*.07;camera.position.z=13.5;
@@ -600,7 +646,7 @@ document.querySelector('#play').addEventListener('click',()=>playing?pause():sta
 document.querySelector('#coverPlay').addEventListener('click',()=>{elapsed=0;sceneIndex=-1;update(0);start();});
 document.querySelector('#restart').addEventListener('click',()=>{elapsed=0;sceneIndex=-1;update(0);document.querySelector('#startCover').classList.remove('hidden');pause();});
 document.querySelector('#prev').addEventListener('click',()=>seekScene(Math.max(0,sceneIndex-1)));
-document.querySelector('#next').addEventListener('click',()=>seekScene(Math.min(4,sceneIndex+1)));
+document.querySelector('#next').addEventListener('click',()=>seekScene(Math.min(5,sceneIndex+1)));
 document.querySelectorAll('.scene-item').forEach(b=>b.addEventListener('click',()=>seekScene(Number(b.dataset.scene))));
 document.querySelector('#mute').addEventListener('click',()=>{muted=!muted;document.querySelector('#mute').textContent=muted?'♫':'♪';});
 let pendingVideoUrl=null;
@@ -656,6 +702,6 @@ document.querySelector('#downloadVideo').addEventListener('click',()=>{
   alert('Gagal memulai perekaman. Coba gunakan Chrome atau Edge terbaru.');
  }
 });
-window.addEventListener('keydown',e=>{if(e.key==='ArrowRight')seekScene(Math.min(4,sceneIndex+1));if(e.key==='ArrowLeft')seekScene(Math.max(0,sceneIndex-1));if(e.key.toLowerCase()==='m')document.querySelector('#mute').click();if(e.code==='Space'){e.preventDefault();playing?pause():start();}});
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight')seekScene(Math.min(5,sceneIndex+1));if(e.key==='ArrowLeft')seekScene(Math.max(0,sceneIndex-1));if(e.key.toLowerCase()==='m')document.querySelector('#mute').click();if(e.code==='Space'){e.preventDefault();playing?pause():start();}});
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){elapsed+=dt;if(elapsed>=duration){elapsed=duration;pause();if(videoRecorder&&videoRecorder.state==='recording'){videoRecorder.stop();}document.querySelector('#centerMessage').style.opacity=1;document.querySelector('#centerMessage').innerHTML='TIDUR BUKAN<br>KELEMAHAN';}update(dt);}renderer.render(scene,camera);requestAnimationFrame(loop);}
 buildScene(0);setCopy(0);requestAnimationFrame(loop);
