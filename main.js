@@ -342,14 +342,82 @@ function buildScene(i){
    const blink=box(world,mats.deep,0,1.65,0,7.5,3.5,.15);blink.material=new THREE.MeshBasicMaterial({color:'#02040a',transparent:true,opacity:1});blink.visible=false;props.push({type:'blink',o:blink});
    props.push({type:'roadCamera',o:wheel});
  }else{
-   student=makeStudent(world,0,.05,.8,1);
-   box(world,mats.wood,0,.8,-.5,3.3,.18,1.7);box(world,mats.deep,0,1.7,-.9,1.4,1.4,.14);
-   const mirror=box(world,mats.blue,0,1.8,-.78,1.2,1.2,.04);
-   const receipt=box(world,mats.white,1.6,.5,.4,.75,2.9,.08);props.push({type:'receipt',o:receipt});
-   for(let j=0;j<8;j++){let p=ico(world,j%2?mats.red:mats.blue,1.6+(Math.random()-.5)*.5,1.6-j*.3,.5,.045);props.push({type:'debt',o:p,phase:j});}
-   const chain=group(world);for(let j=0;j<9;j++){let a=ico(chain,mats.gold,1.8+Math.sin(j)*.12,.3+j*.2,.8,.09);a.scale.set(1,.5,1);}
-   props.push({type:'chain',o:chain});
-   for(let j=0;j<3;j++){const bar=box(world,mats.red,-1.5+j*1.5,3.3,-1,.08,.08,.08);props.push({type:'heart',o:bar,phase:j});}
+   // Biological debt: the same student is physically restrained by a heavy silver chain.
+   student=makeStudent(world,0,.05,.9,1);
+   student.rotation.x=.06;
+   const silver=mat('silver','#b9c4d2',.28,.88);
+   const darkSilver=mat('darkSilver','#657487',.34,.82);
+   // Heavy iron collar and waist shackle visibly bind the avatar.
+   const collar=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,10,28),silver);
+   collar.position.set(0,1.52,1.08);collar.rotation.x=Math.PI/2;world.add(collar);
+   const waist=new THREE.Mesh(new THREE.TorusGeometry(.48,.085,10,28),darkSilver);
+   waist.position.set(0,1.12,1.10);waist.rotation.x=Math.PI/2;world.add(waist);
+   // Chain starts at the back of the waist, drops to the floor, then trails far behind.
+   const chain=group(world);chain.position.set(0,0,0);
+   const pts=[];
+   for(let j=0;j<34;j++){
+     const t=j/33;
+     pts.push(new THREE.Vector3(.05+Math.sin(t*7.5)*(.18+t*.5),.18+Math.max(0,1-t*2.4)*.72,-.05-t*5.9));
+   }
+   const linkGeo=new THREE.TorusGeometry(.145,.047,8,12);
+   pts.forEach((p,j)=>{
+     const link=new THREE.Mesh(linkGeo,j%2?silver:darkSilver);
+     link.position.copy(p);
+     const tangent=(pts[Math.min(j+1,pts.length-1)].clone().sub(pts[Math.max(0,j-1)])).normalize();
+     link.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+     link.rotateOnAxis(new THREE.Vector3(0,0,1),j%2?Math.PI/2:0);
+     link.castShadow=true;chain.add(link);
+   });
+   // Six heavy chained weights embody the health risks shown in the supplied infographic.
+   const burdens=group(world);world.add(burdens);
+   const positions=[
+     [-1.75,.52,-2.05], [1.72,.48,-2.85], [-1.85,.42,-4.15],
+     [1.72,.48,-4.75], [-1.48,.48,-6.0], [1.45,.55,-6.65]
+   ];
+   const addWeight=(x,y,z)=>{
+     const base=box(burdens,darkSilver,x,y,z,.76,.16,.66);
+     base.material=darkSilver;
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(.27,.055,8,18),silver);
+     ring.position.set(x,y+.22,z);burdens.add(ring);
+     return {base,ring};
+   };
+   // Heart and branching vessels: heart disease / stroke.
+   let w=addWeight(...positions[0]);
+   ball(burdens,mats.red,positions[0][0],positions[0][1]+.48,positions[0][2],.22,.25,.16,12);
+   ball(burdens,mats.red,positions[0][0]-.12,positions[0][1]+.65,positions[0][2],.13,.19,.12,10);
+   line(burdens,mats.red,[positions[0][0],positions[0][1]+.65,positions[0][2]],[positions[0][0]+.12,positions[0][1]+.9,positions[0][2]],.045);
+   // Blood pressure monitor and cuff.
+   w=addWeight(...positions[1]);
+   box(burdens,mats.blue,positions[1][0],positions[1][1]+.48,positions[1][2],.34,.38,.14);
+   box(burdens,mats.screen,positions[1][0],positions[1][1]+.51,positions[1][2]+.08,.22,.18,.025);
+   cylinder(burdens,silver,positions[1][0]+.29,positions[1][1]+.43,positions[1][2],.08,.08,.18,12);
+   // Blood drop and glucose meter: type 2 diabetes.
+   w=addWeight(...positions[2]);
+   ico(burdens,mats.red,positions[2][0]-.12,positions[2][1]+.57,positions[2][2],.24);
+   box(burdens,mats.blue,positions[2][0]+.19,positions[2][1]+.48,positions[2][2],.25,.34,.12);
+   box(burdens,mats.screen,positions[2][0]+.19,positions[2][1]+.53,positions[2][2]+.07,.15,.12,.02);
+   // Bathroom scale: obesity / metabolic disruption.
+   w=addWeight(...positions[3]);
+   box(burdens,mats.blue,positions[3][0],positions[3][1]+.52,positions[3][2],.48,.12,.42);
+   box(burdens,mats.white,positions[3][0],positions[3][1]+.60,positions[3][2]+.08,.24,.035,.08);
+   // Storm cloud and anxious face: depression and anxiety.
+   w=addWeight(...positions[4]);
+   ball(burdens,mats.deep,positions[4][0],positions[4][1]+.69,positions[4][2],.22,.16,.18,12);
+   ball(burdens,mats.deep,positions[4][0]-.16,positions[4][1]+.65,positions[4][2],.14,.12,.14,10);
+   ball(burdens,mats.deep,positions[4][0]+.16,positions[4][1]+.65,positions[4][2],.14,.12,.14,10);
+   line(burdens,mats.gold,[positions[4][0]-.08,positions[4][1]+.46,positions[4][2]+.17],[positions[4][0]+.08,positions[4][1]+.35,positions[4][2]+.17],.035);
+   // Protective shield with a small virus motif: weakened immunity.
+   w=addWeight(...positions[5]);
+   const shield=ico(burdens,mats.blue,positions[5][0],positions[5][1]+.57,positions[5][2],.30);
+   shield.scale.set(.8,1.05,.22);
+   ico(burdens,mats.gold,positions[5][0],positions[5][1]+.58,positions[5][2]+.19,.12);
+   // Chain tail continues beyond the last burden to show the weight following the student.
+   for(let j=0;j<6;j++){
+     const [x,y,z]=positions[j];
+     const tail=new THREE.Mesh(linkGeo,silver);
+     tail.position.set(x*.72,y+.12,z-.38);tail.rotation.x=Math.PI/2;tail.rotation.z=j*.3;burdens.add(tail);
+   }
+   props.push({type:'chain',o:chain},{type:'burdens',o:burdens});
  }
 }
 function resize(){const w=player.clientWidth,h=player.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
