@@ -20,4 +20,4 @@ body{padding:30px 20px}.page{max-width:1180px;margin:0 auto;display:grid;grid-te
 .player .center-message,
 .player .start-cover{display:none!important;}
 
-.external-version{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-top:8px;padding:0 4px;color:#8291a7;font-size:10px;letter-spacing:.7px;font-weight:600}.external-version span{color:#f6a34a;font-variant-numeric:tabular-nums}
+.external-version{display:flex!important;justify-content:flex-end;align-items:center;gap:10px;margin:10px 2px 0;padding:9px 12px;border:1px solid #35445b;border-radius:8px;background:#101a2b;color:#cbd5e3;font-size:10px;letter-spacing:1px;font-weight:700;position:relative;z-index:2;min-height:34px}.external-version .version-name{color:#9aa9bd;font-size:9px;letter-spacing:1.3px}.external-version strong{color:#f6a34a;font-size:12px;font-variant-numeric:tabular-nums}
